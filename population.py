@@ -1,11 +1,32 @@
 import sidrapy as sd
 import pandas as pd
+import requests
+import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
+from matplotlib.ticker import MaxNLocator
 
 class Population:
-    """Fetches and structures annual population, demographic density, Indigenous, and Quilombola population data for municipalities in Minas Gerais,
+    """Fetches and structures annual population, demographic density, Indigenous, Quilombola,
+    and age-sex distribution data for municipalities in Minas Gerais,
     prioritizing Census data over population estimates when available."""
 
+    AGE_GROUPS = [
+        "0 a 4", "5 a 9", "10 a 14", "15 a 19", "20 a 24",
+        "25 a 29", "30 a 34", "35 a 39", "40 a 44", "45 a 49",
+        "50 a 54", "55 a 59", "60 a 64", "65 a 69", "70 a 74",
+        "75 a 79", "80 a 84", "85 a 89", "90 a 94", "95 a 99",
+        "100 ou mais",
+    ]
+
     def __init__(self):
+        self._init_population()
+        self._init_area()
+        self._init_indigenous()
+        self._init_quilombola()
+        self._init_age_sex()
+        self._init_rgi()
+
+    def _init_population(self):
         # 1. Total Resident Population (Estimates + Censuses)
         # Fetch population estimates (Table 6579, Variable 9324: Resident population estimated)
         df_estimates = self._fetch_sidra_data(
@@ -41,6 +62,7 @@ class Population:
             index="year", columns="municipality", values="population"
         ).sort_index()
 
+    def _init_area(self):
         # 2. Territorial Area (2022 Census - Table 4714, Variable 6318: Territorial area in km²)
         df_area = self._fetch_sidra_data(
             table_code="4714",
@@ -50,6 +72,7 @@ class Population:
         )
         self.area_series = df_area.set_index("municipality")["area"]
 
+    def _init_indigenous(self):
         # 3. Total Indigenous Population (inside and outside delimited lands)
         # 2022 Census - Table 9718, Variable 350 (matches IBGE Cidades)
         df_indigenous = self._fetch_sidra_data(
@@ -59,6 +82,7 @@ class Population:
             index="year", columns="municipality", values="indigenous"
         ).sort_index()
 
+    def _init_quilombola(self):
         # 4. Total Quilombola Population (inside and outside delimited territories)
         # 2022 Census - Table 9726, Variable 7083 (matches IBGE Cidades)
         df_quilombola = self._fetch_sidra_data(
@@ -68,20 +92,85 @@ class Population:
             index="year", columns="municipality", values="quilombola"
         ).sort_index()
 
+    def _init_age_sex(self):
+        # 5. Age and Sex Distribution (2022 Census - Table 9514, Variable 93)
+        # Note: D1=Territory, D2=Period, D3=Variable, D4=Class 2 (Sex), D5=Class 287 (Age)
+        df_age_meta = self._fetch_sidra_data(
+            table_code="9514",
+            variable="93",
+            classifications={"2": "4", "287": "all"},
+            value_col="count",
+            extra_cols={"D5C": "age_code", "D5N": "age_group"},
+            territorial_level="3",
+            ibge_territorial_code="31",
+        )
+        df_age_meta["age_group"] = (
+            df_age_meta["age_group"]
+            .str.replace(" anos", "", regex=False)
+            .str.strip()
+        )
+        valid_age_codes = (
+            df_age_meta.loc[
+                df_age_meta["age_group"].isin(self.AGE_GROUPS), "age_code"
+            ]
+            .drop_duplicates()
+            .tolist()
+        )
+        age_codes_str = ",".join(valid_age_codes)
+
+        # Fetch only the 21 five-year age groups for MG municipalities (853 * 2 * 21 = 35,826 cells)
+        df_age_sex = self._fetch_sidra_data(
+            table_code="9514",
+            variable="93",
+            classifications={"2": "4,5", "287": age_codes_str},
+            value_col="count",
+            extra_cols={"D4N": "sex", "D5N": "age_group"},
+        )
+
+        # Normalize age labels ('0 a 4 anos' -> '0 a 4', '100 anos ou mais' -> '100 ou mais')
+        df_age_sex["age_group"] = (
+            df_age_sex["age_group"]
+            .str.replace(" anos", "", regex=False)
+            .str.strip()
+        )
+
+        # Standardize sex column names
+        df_age_sex["sex"] = df_age_sex["sex"].map(
+            {"Homens": "male", "Mulheres": "female"}
+        )
+
+        # Pivot to MultiIndex (year, municipality, age_group) with columns ['male', 'female']
+        self.age_sex_table = (
+            df_age_sex.pivot(
+                index=["year", "municipality", "age_group"],
+                columns="sex",
+                values="count",
+            )
+            .reindex(columns=["male", "female"])
+            .sort_index()
+        )
+
+    def _init_rgi(self):
+        # 6. Cache for Immediate Geographic Regions in Minas Gerais
+        self._rgi_by_municipality: dict[str, list[str]] = {}
+
     def _fetch_sidra_data(
         self,
         table_code: str,
         variable: str,
-        classifications: dict = None,
+        classifications: dict | None = None,
         value_col: str = "population",
         is_float: bool = False,
+        extra_cols: dict[str, str] | None = None,
+        territorial_level: str = "6",
+        ibge_territorial_code: str = "in n3 31",
     ) -> pd.DataFrame:
-        """Internal helper method to query SIDRA API specifically for municipalities in Minas Gerais."""
+        """Internal helper method to query SIDRA API."""
 
         raw_data = sd.get_table(
             table_code=table_code,
-            territorial_level="6",  # Municipality level (N6)
-            ibge_territorial_code="in n3 31",  # Filter inside UF 31 (Minas Gerais)
+            territorial_level=territorial_level,
+            ibge_territorial_code=ibge_territorial_code,
             variable=variable,
             period="all",
             classifications=classifications,
@@ -91,10 +180,12 @@ class Population:
         df = pd.DataFrame(raw_data)
 
         # Standardize column names and data types
-        # D1N: Municipality name | D2C: Year code | V: Metric value
-        df = df.rename(
-            columns={"D1N": "municipality", "D2C": "year", "V": value_col}
-        )
+        # D1N: Territory name | D2C: Year code | V: Metric value
+        rename_map = {"D1N": "municipality", "D2C": "year", "V": value_col}
+        if extra_cols:
+            rename_map.update(extra_cols)
+
+        df = df.rename(columns=rename_map)
 
         # Clean municipality name (removes ' - MG' suffix)
         df["municipality"] = df["municipality"].str.replace(
@@ -110,7 +201,12 @@ class Population:
         else:
             df[value_col] = numeric_series.astype("Int64")
 
-        return df[["year", "municipality", value_col]].dropna(subset=["year"])
+        output_cols = ["year", "municipality"]
+        if extra_cols:
+            output_cols.extend(extra_cols.values())
+        output_cols.append(value_col)
+
+        return df[output_cols].dropna(subset=["year"])
 
     def _get_metric_value(
         self,
@@ -144,11 +240,77 @@ class Population:
         ]
         return matches if matches else None
 
+    def _get_rgi_municipalities(self, municipality: str) -> list[str]:
+        """Returns the list of municipalities belonging to the same Immediate Geographic Region."""
+        if municipality not in self.population_table.columns:
+            raise ValueError(
+                f"Municipality '{municipality}' not found in Minas Gerais."
+            )
+
+        if not self._rgi_by_municipality:
+            url = "https://servicodados.ibge.gov.br/api/v1/localidades/estados/31/municipios"
+            response = requests.get(url, timeout=30)
+            response.raise_for_status()
+
+            rgi_groups: dict[int, list[str]] = {}
+            for item in response.json():
+                rgi_id = item["regiao-imediata"]["id"]
+                mun_name = item["nome"]
+                rgi_groups.setdefault(rgi_id, []).append(mun_name)
+
+            for members in rgi_groups.values():
+                for member in members:
+                    self._rgi_by_municipality[member] = members
+
+        if municipality not in self._rgi_by_municipality:
+            raise ValueError(
+                f"Immediate Geographic Region not found for '{municipality}'."
+            )
+
+        return self._rgi_by_municipality[municipality]
+
+    @staticmethod
+    def _compute_rank(series: pd.Series, municipality: str) -> int | None:
+        """Computes the 1-based descending rank of a municipality within a numeric Series."""
+        valid_series = series.dropna()
+        if municipality not in valid_series.index:
+            return None
+
+        ranks = valid_series.rank(ascending=False, method="min").astype(int)
+        return int(ranks.at[municipality])
+
     def get_population(self, municipality: str, year: int) -> int | None:
         """Returns the total population of a municipality in a given year, or None if unavailable."""
         return self._get_metric_value(
             self.population_table, municipality, year, is_float=False
         )
+
+    def get_state_rank_population(
+        self, municipality: str, year: int
+    ) -> int | None:
+        """Returns the municipality's population rank within Minas Gerais (1 = highest),
+        or None if unavailable."""
+        if municipality not in self.population_table.columns:
+            raise ValueError(
+                f"Municipality '{municipality}' not found in Minas Gerais."
+            )
+        if year not in self.population_table.index:
+            return None
+
+        state_series = self.population_table.loc[year]
+        return self._compute_rank(state_series, municipality)
+
+    def get_local_rank_population(
+        self, municipality: str, year: int
+    ) -> int | None:
+        """Returns the municipality's population rank within its Immediate Geographic Region (1 = highest),
+        or None if unavailable."""
+        rgi_municipalities = self._get_rgi_municipalities(municipality)
+        if year not in self.population_table.index:
+            return None
+
+        local_series = self.population_table.loc[year, rgi_municipalities]
+        return self._compute_rank(local_series, municipality)
 
     def get_density(
         self, municipality: str, year: int
@@ -164,6 +326,44 @@ class Population:
             return None
 
         return round(float(population / area), 2)
+
+    def get_state_rank_density(
+        self, municipality: str, year: int
+    ) -> int | None:
+        """Returns the municipality's demographic density rank within Minas Gerais (1 = highest),
+        or None if unavailable."""
+        if municipality not in self.population_table.columns:
+            raise ValueError(
+                f"Municipality '{municipality}' not found in Minas Gerais."
+            )
+
+        if self.get_density(municipality, year) is None:
+            return None
+
+        state_densities = pd.Series(
+            {
+                m: self.get_density(m, year)
+                for m in self.population_table.columns
+            },
+            dtype="float64",
+        )
+        return self._compute_rank(state_densities, municipality)
+
+    def get_local_rank_density(
+        self, municipality: str, year: int
+    ) -> int | None:
+        """Returns the municipality's demographic density rank within its Immediate Geographic Region (1 = highest),
+        or None if unavailable."""
+        rgi_municipalities = self._get_rgi_municipalities(municipality)
+
+        if self.get_density(municipality, year) is None:
+            return None
+
+        local_densities = pd.Series(
+            {m: self.get_density(m, year) for m in rgi_municipalities},
+            dtype="float64",
+        )
+        return self._compute_rank(local_densities, municipality)
 
     def get_indigenous(
         self, municipality: str, year: int = 2022
@@ -181,26 +381,240 @@ class Population:
             self.quilombola_table, municipality, year, is_float=False
         )
 
-population = Population()
+    def get_age_pyramid(
+        self,
+        municipality: str,
+        year: int = 2022,
+        as_percentage: bool = False,
+    ) -> pd.DataFrame | None:
+        """Returns a DataFrame indexed by the 21 ordered age groups ('0 a 4' to '100 ou mais')
+        with columns ['male', 'female'] for a given municipality and year, or None if unavailable."""
+        if municipality not in self.population_table.columns:
+            raise ValueError(
+                f"Municipality '{municipality}' not found in Minas Gerais."
+            )
 
-print(population.get_municipalities(prefix="ita"))
+        if (year, municipality) not in self.age_sex_table.index:
+            return None
 
-print("===== Belo Horizonte =====\n")
-print("year | population | density | indigenous | quilombola")
-for year in range(1970, 2027):
-    print(
-        str(year) + " | " + 
-        str(population.get_population(municipality="Belo Horizonte", year=year)) + " | " + 
-        str(population.get_density(municipality="Belo Horizonte", year=year)) + " | " +
-        str(population.get_indigenous(municipality="Belo Horizonte", year=year)) + " | " +
-        str(population.get_quilombola(municipality="Belo Horizonte", year=year)))
+        # Extract municipality slice and enforce exact pyramid order from '0 a 4' to '100 ou mais'
+        # Missing/zero cells (returned as '-' by SIDRA in small municipalities) are filled with 0
+        df_pyramid = (
+            self.age_sex_table.loc[(year, municipality)]
+            .reindex(self.AGE_GROUPS)
+            .fillna(0)
+            .astype(int)
+        )
 
-print("===== Itajubá =====\n")
-print("year | population | density | indigenous | quilombola")
-for year in range(1970, 2027):
-    print(
-        str(year) + " | " + 
-        str(population.get_population(municipality="Itajubá", year=year)) + " | " + 
-        str(population.get_density(municipality="Itajubá", year=year)) + " | " +
-        str(population.get_indigenous(municipality="Itajubá", year=year)) + " | " +
-        str(population.get_quilombola(municipality="Itajubá", year=year)))
+        if as_percentage:
+            total = df_pyramid.values.sum()
+            if total == 0:
+                return None
+            df_pyramid = (df_pyramid / total * 100).round(2)
+
+        return df_pyramid
+
+    def line_plot(
+            self,
+            variable: str,
+            municipality: str,
+            initial_year: int,
+            final_year: int,
+        ) -> Figure:
+            """Plots the evolution of a demographic variable for a municipality over a year range.
+    
+            Args:
+                variable: Metric name ('population' or 'density'.
+                municipality: Name of the municipality in Minas Gerais.
+                initial_year: Start year of the interval (inclusive).
+                final_year: End year of the interval (inclusive).
+    
+            Returns:
+                matplotlib.figure.Figure: The generated line chart figure.
+            """
+            if initial_year > final_year:
+                raise ValueError(
+                    f"initial_year ({initial_year}) cannot be greater than final_year ({final_year})."
+                )
+    
+            variable_map = {
+                "population": (
+                    self.get_population,
+                    "População",
+                    "Habitantes",
+                ),
+                "density": (
+                    self.get_density,
+                    "Densidade Demográfica",
+                    "Habitantes / km²",
+                )
+            }
+    
+            var_key = variable.lower().strip()
+            if var_key not in variable_map:
+                valid_options = ", ".join(f"'{k}'" for k in variable_map)
+                raise ValueError(
+                    f"Invalid variable '{variable}'. Choose from: {valid_options}."
+                )
+    
+            getter_func, title_label, y_label = variable_map[var_key]
+    
+            # Extract values using the existing getter methods
+            years = []
+            values = []
+            for year in range(initial_year, final_year + 1):
+                value = getter_func(municipality=municipality, year=year)
+                if value is not None:
+                    years.append(year)
+                    values.append(value)
+    
+            if not values:
+                raise ValueError(
+                    f"No '{var_key}' data available for {municipality} between {initial_year} and {final_year}."
+                )
+    
+            # Build the line chart
+            fig, ax = plt.subplots(figsize=(10, 5))
+            ax.plot(years, values, marker="o", linewidth=2)
+    
+            ax.set_title(
+                f"{title_label} de {municipality} - MG ({initial_year}–{final_year})",
+                fontsize=13,
+                pad=12,
+            )
+            ax.set_xlabel("Ano", fontsize=11)
+            ax.set_ylabel(y_label, fontsize=11)
+            ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+            ax.grid(True, linestyle="--", alpha=0.5)
+    
+            fig.tight_layout()
+            return fig
+
+    def age_pyramid(
+        self,
+        municipality: str,
+        year: str | int = 2022,
+        as_percentage: bool = True,
+    ) -> Figure:
+        """Plots a demographic age pyramid for a municipality in a given year.
+
+        Args:
+            municipality: Name of the municipality in Minas Gerais.
+            year: Census year (e.g., '2022' or 2022).
+            as_percentage: If True, plots percentages of total population; otherwise plots raw counts.
+
+        Returns:
+            matplotlib.figure.Figure: The generated age pyramid figure.
+        """
+        try:
+            year_int = int(year)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid year '{year}'. Expected a numeric year.") from exc
+
+        df_pyramid = self.get_age_pyramid(
+            municipality=municipality,
+            year=year_int,
+            as_percentage=as_percentage,
+        )
+
+        if df_pyramid is None:
+            raise ValueError(
+                f"No age pyramid data available for {municipality} in {year_int}."
+            )
+
+        age_labels = df_pyramid.index.tolist()
+        y_pos = range(len(age_labels))
+        male_vals = -df_pyramid["male"].values
+        female_vals = df_pyramid["female"].values
+
+        fig, ax = plt.subplots(figsize=(10, 6.5))
+
+        # Subtle alternating horizontal row bands (IBGE style)
+        for i in y_pos:
+            if i % 2 == 0:
+                ax.axhspan(i - 0.5, i + 0.5, color="#f5f6f8", zorder=0)
+
+        # Horizontal bars: men to the left (negative), women to the right (positive)
+        ax.barh(
+            y_pos,
+            male_vals,
+            height=0.68,
+            color="#74c6b5",
+            label="HOMENS",
+            zorder=3,
+        )
+        ax.barh(
+            y_pos,
+            female_vals,
+            height=0.68,
+            color="#1b7898",
+            label="MULHERES",
+            zorder=3,
+        )
+
+        # Center vertical divider line
+        ax.axvline(0, color="#666666", linewidth=0.8, zorder=4)
+
+        # Symmetric X-axis limits and positive tick labels on both sides
+        max_val = max(df_pyramid["male"].max(), df_pyramid["female"].max())
+        x_limit = max_val * 1.15 if max_val > 0 else 1
+        ax.set_xlim(-x_limit, x_limit)
+
+        xticks = ax.get_xticks()
+        if as_percentage:
+            ax.set_xticklabels([f"{abs(x):.1f}%" for x in xticks], fontsize=9, color="#444444")
+        else:
+            ax.set_xticklabels([f"{int(abs(x)):,}".replace(",", ".") for x in xticks], fontsize=9, color="#444444")
+
+        # Y-axis formatting ('0 a 4' at bottom up to '100 ou mais' at top)
+        ax.set_ylim(-0.6, len(age_labels) - 0.4)
+        ax.set_yticks(list(y_pos))
+        ax.set_yticklabels(age_labels, fontsize=9.5, color="#222222")
+        ax.tick_params(axis="y", length=0, pad=8)
+        ax.tick_params(axis="x", length=3, color="#cccccc")
+
+        # Clean spines
+        for spine in ["top", "right", "left"]:
+            ax.spines[spine].set_visible(False)
+        ax.spines["bottom"].set_color("#cccccc")
+
+        # Title and bottom legend
+        ax.set_title(
+            f"Pirâmide Etária - {municipality} (MG) - {year_int}",
+            loc="left",
+            fontsize=13,
+            fontweight="bold",
+            color="#111111",
+            pad=14,
+        )
+        ax.legend(
+            loc="upper center",
+            bbox_to_anchor=(0.5, -0.06),
+            ncol=2,
+            frameon=False,
+            fontsize=9.5,
+        )
+
+        fig.tight_layout()
+        return fig
+
+# Testing the methods
+
+# population = Population()
+
+# print("Municípios começando com Ita:", end=" ")
+# print(population.get_municipalities(prefix="Ita"))
+# print("População Itajubá (2022): " + str(population.get_population(municipality="Itajubá", year=2022)))
+# print("Rank Estadual (2022): " + str(population.get_state_rank_population(municipality="Itajubá", year=2022)))
+# print("Rank Regional (2022): " + str(population.get_local_rank_population(municipality="Itajubá", year=2022)))
+# print("Densidade Itajubá (2022): " + str(population.get_density(municipality="Itajubá", year=2022)))
+# print("Rank Estadual (2022): " + str(population.get_state_rank_density(municipality="Itajubá", year=2022)))
+# print("Rank Regional (2022): " + str(population.get_local_rank_density(municipality="Itajubá", year=2022)))
+# print("População Indigena (2022): " + str(population.get_indigenous(municipality="Itajubá", year=2022)))
+# print("População Quilombola (2022):" + str(population.get_quilombola(municipality="Itajubá", year=2022)))
+
+# fig1 = population.line_plot(variable="population", municipality="Itajubá", initial_year=2002, final_year=2022)
+# fig2 = population.line_plot(variable="density", municipality="Itajubá", initial_year=2002, final_year=2022)
+# fig3 = population.age_pyramid(municipality="Itajubá", year=2022)
+
+# plt.show()
