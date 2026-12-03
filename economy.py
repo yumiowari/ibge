@@ -3,6 +3,7 @@ import requests
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mtick
+import io
 
 INDICATORS = {
     "29765": "salario_medio_mensal_sm",
@@ -16,6 +17,8 @@ IBGE_LOCALIDADES = "https://servicodados.ibge.gov.br/api/v1/localidades"
 IBGE_PESQUISAS = "https://servicodados.ibge.gov.br/api/v1/pesquisas"
 
 PIB_PER_CAPITA_ID = "47001"
+PANORAMA_CSV = "panorama_economia.csv"
+PIB_CSV = "pib_per_capita.csv"
 
 def retrieve_municipalities() -> pd.DataFrame:
     url = f"{IBGE_LOCALIDADES}/estados/31/municipios"
@@ -140,17 +143,17 @@ def bootstrap_panorama() -> tuple[pd.DataFrame, pd.DataFrame]:
     )
 
     # Calcula o ranking do município
+    ASCENDING_INDICATORS = {"perc_pop_rendimento_ate_meio_sm"}
+
     for col in INDICATORS.values():
         if col in df_all.columns:
+            asc = col in ASCENDING_INDICATORS
             df_all[f"{col}_rank_mg"] = (
-                df_all[col]
-                .rank(ascending=False, method="min")
-                .astype("Int64")
+                df_all[col].rank(ascending=asc, method="min").astype("Int64")
             )
-
             df_all[f"{col}_rank_region"] = (
                 df_all.groupby("immediate_region")[col]
-                .rank(ascending=False, method="min")
+                .rank(ascending=asc, method="min")
                 .astype("Int64")
             )
 
@@ -161,12 +164,11 @@ def plot_pib_per_capita(
     municipality: str,
     include_mg_median: bool = True,
     include_region_median: bool = True,
-    output_base_path: str = "pib_per_capita",
-) -> None:
+    output_base_path: str | None = "pib_per_capita",
+) -> bytes | None:
     subset = df_pib[df_pib["municipality"] == municipality].sort_values("year")
     if subset.empty:
-        print(f"Município '{municipality}' não encontrado no histórico.")
-        return
+        return None
 
     fig, ax = plt.subplots(figsize=(10, 5.5))
 
@@ -189,7 +191,6 @@ def plot_pib_per_capita(
             .median()
             .reset_index()
         )
-
         ax.plot(
             region_median["year"],
             region_median["pib_per_capita"],
@@ -223,20 +224,35 @@ def plot_pib_per_capita(
     )
     ax.set_xlabel("Ano")
     ax.set_ylabel("PIB per capita (R$)")
-
     ax.xaxis.set_major_locator(mtick.MaxNLocator(integer=True))
     ax.yaxis.set_major_formatter(
         mtick.FuncFormatter(lambda x, _: f"R$ {x:,.0f}".replace(",", "."))
     )
-
     ax.grid(True, linestyle=":", alpha=0.6)
     ax.legend(frameon=True)
     plt.tight_layout()
 
-    output_path = f"{output_base_path}_{municipality}.png"
-    plt.savefig(output_path, dpi=150)
-    print(f"Gráfico salvo em: {output_path}")
-    #plt.show()
+    # Gera PNG em memória
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=150)
+    buf.seek(0)
+    png_bytes = buf.getvalue()
+
+    # Salva em disco apenas se um caminho base for informado
+    if output_base_path:
+        output_path = f"{output_base_path}_{municipality}.png"
+        with open(output_path, "wb") as f:
+            f.write(png_bytes)
+        print(f"Gráfico salvo em: {output_path}")
+
+    plt.close(fig) # evita vazamento de memória no Streamlit
+    return png_bytes
+
+def update_local_cache() -> tuple[pd.DataFrame, pd.DataFrame]:
+    panorama, pib = bootstrap_panorama()
+    panorama.to_csv(PANORAMA_CSV, index=False, encoding="utf-8-sig")
+    pib.to_csv(PIB_CSV, index=False, encoding="utf-8-sig")
+    return panorama, pib
 
 if __name__ == "__main__":
     panorama, pib = bootstrap_panorama()
