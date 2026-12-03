@@ -1,23 +1,19 @@
+from io import BytesIO
 from pathlib import Path
+import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
-from io import BytesIO
-import matplotlib.pyplot as plt
 
+import economy as eco
+from economy import PANORAMA_CSV, PIB_CSV
 from population import Population
-from economy import (
-    PANORAMA_CSV,
-    PIB_CSV,
-    plot_pib_per_capita,
-    update_local_cache,
-)
 
 # ---------------------------------------------------------------------------
 # Configuração da página (layout centralizado)
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Panorama Municipal — Minas Gerais",
-    page_icon="📊",
+    page_title="Panorama Municipal",
+    page_icon=":material/show_chart:",
     layout="centered",
 )
 
@@ -57,13 +53,12 @@ def fmt_rank(rank_mg, total_mg: int, rank_region, total_region: int, region_name
         if pd.notna(rank_region)
         else "N/D na região"
     )
-    return f"🏆 {mg_str}  •  📍 {reg_str}"
+    return f":material/emoji_events: {mg_str}  •  :material/location_on: {reg_str}"
 
 
 # ---------------------------------------------------------------------------
 # Carga de dados e cache
 # ---------------------------------------------------------------------------
-
 @st.cache_data(show_spinner="Carregando dados municipais...")
 def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     panorama_path = Path(PANORAMA_CSV)
@@ -72,9 +67,11 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     if panorama_path.exists() and pib_path.exists():
         df_panorama = pd.read_csv(panorama_path, dtype={"cod_ibge_7": str, "cod_ibge_6": str})
         df_pib = pd.read_csv(pib_path, dtype={"cod_ibge_6": str})
-        return df_panorama, df_pib
+        if "year" in df_panorama.columns:
+            return df_panorama, df_pib
 
-    return update_local_cache()
+    return eco.update_local_cache()
+
 
 @st.cache_resource(show_spinner="Carregando dados populacionais...")
 def get_population_service() -> Population:
@@ -83,19 +80,24 @@ def get_population_service() -> Population:
 
 pop = get_population_service()
 
-@st.cache_data(show_spinner="Carregando dados economicos...")
+
+@st.cache_data(show_spinner="Carregando dados econômicos...")
 def get_pib_chart_png(
     _df_pib: pd.DataFrame,
     municipality: str,
+    final_year: int,
+    period_years: int | None,
     include_mg_median: bool,
     include_region_median: bool,
 ) -> bytes | None:
-    return plot_pib_per_capita(
+    return eco.plot_pib_per_capita(
         _df_pib,
         municipality=municipality,
+        final_year=final_year,
+        period_years=period_years,
         include_mg_median=include_mg_median,
         include_region_median=include_region_median,
-        output_base_path=None,  # não grava arquivo em disco
+        output_base_path=None, # não grava arquivo em disco
     )
 
 
@@ -120,6 +122,7 @@ def render_indicator_card(
         if show_rank:
             st.caption(fmt_rank(rank_mg, total_mg, rank_region, total_region, region_name))
 
+
 # ---------------------------------------------------------------------------
 # Barra lateral (opções do gráfico e atualização da API)
 # ---------------------------------------------------------------------------
@@ -129,9 +132,10 @@ with st.sidebar:
     show_mg_median = st.checkbox("Mostrar mediana de Minas Gerais", value=True)
 
     st.divider()
-    if st.button("🔄 Atualizar dados da API do IBGE", use_container_width=True):
-        with st.spinner("Consultando API do IBGE (pode levar alguns segundos)..."):
-            update_local_cache()
+    if st.button("Atualizar dados do IBGE", icon=":material/sync:", use_container_width=True):
+        with st.spinner("Consultando API do IBGE..."):
+            eco.update_local_cache()
+            pop.update_local_cache()
         load_data.clear()
         get_pib_chart_png.clear()
         get_population_service.clear()
@@ -143,8 +147,9 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 df_panorama, df_pib = load_data()
 
-st.title("Panorama Municipal — Minas Gerais")
-st.caption("Dados oficiais via API de Pesquisas e Localidades do IBGE")
+st.header("Panorama Municipal")
+st.subheader("Um Recorte de Minas Gerais")
+st.caption("Dados oficiais do IBGE [:material/open_in_new:](https://cidades.ibge.gov.br/brasil/mg/itajuba/panorama).")
 
 municipalities = sorted(df_panorama["municipality"].dropna().unique().tolist())
 default_index = municipalities.index("Itajubá") if "Itajubá" in municipalities else 0
@@ -153,7 +158,7 @@ col_city, col_year = st.columns([3, 1])
 
 with col_city:
     selected_city = st.selectbox(
-        label="Buscar município",
+        label="Selecionar Município",
         options=municipalities,
         index=default_index,
         placeholder="Digite o nome da cidade...",
@@ -161,12 +166,12 @@ with col_city:
 
 with col_year:
     year = st.selectbox(
-        label="Ano",
+        label="Ano de Referência",
         options=list(range(2026, 1969, -1)),
-        index=0,  # 2026
+        index=0, # 2026
     )
 
-# Extrai a linha do município selecionado e contagens para o ranking
+# Extrai metadados do município selecionado e contagens para o ranking
 row = df_panorama.loc[df_panorama["municipality"] == selected_city].iloc[0]
 region_name = row.get("immediate_region") or "Região Imediata"
 
@@ -176,15 +181,19 @@ total_region = df_panorama.loc[
 ].nunique()
 
 st.markdown(
-    f"### {selected_city}  \n"
-    f"**Região Geográfica Imediata:** {region_name} ({total_region} municípios) · "
+    f"### {selected_city} \n\n"
+    f"**Região Geográfica Imediata:** {region_name} ({total_region} municípios) \n\n"
     f"**Código IBGE:** `{row['cod_ibge_7']}`"
 )
 
 st.divider()
 
 # ---------------------------------------------------------------------------
-# Aba expansível: População
+# Menu principal com abas expansíveis (accordion)
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# População
 # ---------------------------------------------------------------------------
 pop_val = pop.get_population(selected_city, year)
 pop_rank_mg = pop.get_state_rank_population(selected_city, year)
@@ -198,14 +207,14 @@ indigenous_val = pop.get_indigenous(selected_city, 2022)
 quilombola_val = pop.get_quilombola(selected_city, 2022)
 
 populacao_header = (
-    f"👥 **População** — População total ({fmt_year(year)}): "
-    f"**{fmt_int(pop_val)}**  |  "
-    f"{int(pop_rank_mg)}º em MG · {int(pop_rank_reg)}º na região"
+    f"**População** — População total ({fmt_year(year)}): "
+    f"**{fmt_int(pop_val)}** — "
+    f"{int(pop_rank_mg)}º em MG — {int(pop_rank_reg)}º na região"
     if pd.notna(pop_rank_mg) and pd.notna(pop_rank_reg)
-    else f"👥 **População** — População total ({fmt_year(year)}): **{fmt_int(pop_val)}**"
+    else f"**População** — População total ({fmt_year(year)}): **{fmt_int(pop_val)}**"
 )
 
-with st.expander(populacao_header, expanded=False):
+with st.expander(populacao_header, expanded=False, icon=":material/groups:"):
     col1, col2 = st.columns(2)
 
     with col1:
@@ -232,7 +241,7 @@ with st.expander(populacao_header, expanded=False):
     with col2:
         render_indicator_card(
             title="Densidade demográfica",
-            formatted_value=fmt_decimal(density_val, 2, " hab/km²"),
+            formatted_value=fmt_decimal(density_val, 2, " hab./km²"),
             year_val=year,
             rank_mg=density_rank_mg,
             total_mg=total_mg,
@@ -256,7 +265,7 @@ with st.expander(populacao_header, expanded=False):
 
     with col_plot:
         plot_type = st.selectbox(
-            label="Selecione o gráfico",
+            label="Selecione o Gráfico",
             options=["População", "Densidade Demográfica", "Pirâmide Etária"],
             index=0,
         )
@@ -269,7 +278,7 @@ with st.expander(populacao_header, expanded=False):
                 label="Período (anos)",
                 options=span_options,
                 index=span_options.index(10),
-                format_func=lambda n: f"{n} ano" if n == 1 else f"{n} anos",
+                format_func=lambda n: "Último ano" if n == 1 else f"Últimos {n} anos",
             )
 
     if plot_type == "População":
@@ -300,7 +309,8 @@ with st.expander(populacao_header, expanded=False):
 
         st.image(png_data, use_container_width=True)
         st.download_button(
-            label="⬇️ Baixar gráfico (PNG)",
+            label="Baixar Gráfico (PNG)",
+            icon=":material/download:",
             data=png_data,
             file_name=file_name,
             mime="image/png",
@@ -310,23 +320,35 @@ with st.expander(populacao_header, expanded=False):
         st.info(f"Gráfico indisponível para {selected_city}.")
 
 # ---------------------------------------------------------------------------
-# Menu principal com abas expansíveis (accordion)
+# Economia
 # ---------------------------------------------------------------------------
-pib_val = row.get("pib_per_capita")
-pib_year = row.get("pib_per_capita_year")
-pib_rank_mg = row.get("pib_per_capita_rank_mg")
-pib_rank_reg = row.get("pib_per_capita_rank_region")
-
-# Título da aba exibe o eixo + dado principal (PIB per capita do último ano)
-economia_header = (
-    f"💰 **Economia** — PIB per capita ({fmt_year(pib_year)}): "
-    f"**{fmt_brl(pib_val)}**  |  "
-    f"{int(pib_rank_mg)}º em MG · {int(pib_rank_reg)}º na região"
-    if pd.notna(pib_rank_mg) and pd.notna(pib_rank_reg)
-    else f"💰 **Economia** — PIB per capita ({fmt_year(pib_year)}): **{fmt_brl(pib_val)}**"
+eco_data = eco.get_municipality_economy_snapshot(
+    df_panorama,
+    municipality=selected_city,
+    year=year,
+    exact_year=False, # troque para True se quiser exibir N/D quando não houver pesquisa no ano exato
 )
 
-with st.expander(economia_header, expanded=False):
+pib_val = eco_data.get("pib_per_capita")
+pib_year = eco_data.get("pib_per_capita_year")
+pib_rank_mg = eco_data.get("pib_per_capita_rank_mg")
+pib_rank_reg = eco_data.get("pib_per_capita_rank_region")
+
+# Título da aba exibe o eixo + dado principal (PIB per capita até o ano selecionado)
+economia_header = (
+    f"**Economia** — PIB per capita ({fmt_year(pib_year)}): "
+    f"**{fmt_brl(pib_val)}** — "
+    f"{int(pib_rank_mg)}º em MG — {int(pib_rank_reg)}º na região"
+    if pd.notna(pib_rank_mg) and pd.notna(pib_rank_reg)
+    else f"**Economia** — PIB per capita ({fmt_year(pib_year)}): **{fmt_brl(pib_val)}**"
+)
+
+with st.expander(economia_header, expanded=False, icon=":material/payments:"):
+    st.caption(
+        f"Exibindo os dados oficiais mais recentes disponíveis até **{year}**. \n\n"
+        "O ano de referência de cada indicador aparece entre parênteses."
+    )
+
     # Grade de indicadores com ranking
     col1, col2 = st.columns(2)
 
@@ -345,11 +367,11 @@ with st.expander(economia_header, expanded=False):
 
         render_indicator_card(
             title="Pessoal ocupado formal",
-            formatted_value=fmt_int(row.get("pessoal_ocupado_formal")),
-            year_val=row.get("pessoal_ocupado_formal_year"),
-            rank_mg=row.get("pessoal_ocupado_formal_rank_mg"),
+            formatted_value=fmt_int(eco_data.get("pessoal_ocupado_formal")),
+            year_val=eco_data.get("pessoal_ocupado_formal_year"),
+            rank_mg=eco_data.get("pessoal_ocupado_formal_rank_mg"),
             total_mg=total_mg,
-            rank_region=row.get("pessoal_ocupado_formal_rank_region"),
+            rank_region=eco_data.get("pessoal_ocupado_formal_rank_region"),
             total_region=total_region,
             region_name=region_name,
             help_text="Total de pessoas ocupadas em empresas e organizações formais (CEMPRE/IBGE).",
@@ -358,37 +380,37 @@ with st.expander(economia_header, expanded=False):
     with col2:
         render_indicator_card(
             title="Salário médio mensal",
-            formatted_value=fmt_decimal(row.get("salario_medio_mensal_sm"), 1, " SM"),
-            year_val=row.get("salario_medio_mensal_sm_year"),
-            rank_mg=row.get("salario_medio_mensal_sm_rank_mg"),
+            formatted_value=fmt_decimal(eco_data.get("salario_medio_mensal_sm"), 1, " SM"),
+            year_val=eco_data.get("salario_medio_mensal_sm_year"),
+            rank_mg=eco_data.get("salario_medio_mensal_sm_rank_mg"),
             total_mg=total_mg,
-            rank_region=row.get("salario_medio_mensal_sm_rank_region"),
+            rank_region=eco_data.get("salario_medio_mensal_sm_rank_region"),
             total_region=total_region,
             region_name=region_name,
-            help_text="Salário médio mensal dos trabalhadores formais em salários mínimos.",
+            help_text="Salário médio mensal dos trabalhadores formais em salários mínimos (SM).",
         )
 
         render_indicator_card(
-            title="Pop. com rendimento até 1/2 SM",
-            formatted_value=fmt_decimal(row.get("perc_pop_rendimento_ate_meio_sm"), 1, "%"),
-            year_val=row.get("perc_pop_rendimento_ate_meio_sm_year"),
-            rank_mg=row.get("perc_pop_rendimento_ate_meio_sm_rank_mg"),
+            title="Rendimento até meio salário mínimo",
+            formatted_value=fmt_decimal(eco_data.get("perc_pop_rendimento_ate_meio_sm"), 1, "%"),
+            year_val=eco_data.get("perc_pop_rendimento_ate_meio_sm_year"),
+            rank_mg=eco_data.get("perc_pop_rendimento_ate_meio_sm_rank_mg"),
             total_mg=total_mg,
-            rank_region=row.get("perc_pop_rendimento_ate_meio_sm_rank_region"),
+            rank_region=eco_data.get("perc_pop_rendimento_ate_meio_sm_rank_region"),
             total_region=total_region,
             region_name=region_name,
-            help_text="Percentual da população com rendimento nominal mensal per capita de até 1/2 salário mínimo.",
+            help_text="Percentual da população com rendimento nominal mensal per capita de até meio salário mínimo.",
         )
 
-    # Exibe IDHM automaticamente caso a API retorne a coluna com dados válidos
-    if "idhm" in df_panorama.columns and pd.notna(row.get("idhm")):
+    # Exibe IDHM automaticamente caso exista dado válido até o ano selecionado
+    if pd.notna(eco_data.get("idhm")):
         render_indicator_card(
             title="IDHM",
-            formatted_value=fmt_decimal(row.get("idhm"), 3),
-            year_val=row.get("idhm_year"),
-            rank_mg=row.get("idhm_rank_mg"),
+            formatted_value=fmt_decimal(eco_data.get("idhm"), 3),
+            year_val=eco_data.get("idhm_year"),
+            rank_mg=eco_data.get("idhm_rank_mg"),
             total_mg=total_mg,
-            rank_region=row.get("idhm_rank_region"),
+            rank_region=eco_data.get("idhm_rank_region"),
             total_region=total_region,
             region_name=region_name,
             help_text="Índice de Desenvolvimento Humano Municipal.",
@@ -396,30 +418,64 @@ with st.expander(economia_header, expanded=False):
 
     st.divider()
 
-    # Gráfico PNG do histórico do PIB per capita
-    st.subheader("Histórico do PIB per capita")
-    png_bytes = get_pib_chart_png(
-        df_pib,
-        municipality=selected_city,
-        include_mg_median=show_mg_median,
-        include_region_median=show_region_median,
-    )
+    # Gráfico PNG do histórico do PIB per capita com seletor de todos os anos disponíveis
+    city_pib_years = df_pib.loc[
+        (df_pib["municipality"] == selected_city) & (df_pib["year"] <= year),
+        "year",
+    ].dropna()
+
+    col_buffer, col_period = st.columns([2, 1])
+
+    selected_period_years = None
+    if not city_pib_years.empty:
+        min_pib_year = int(city_pib_years.min())
+        max_pib_year = int(city_pib_years.max())
+        max_span = max(1, max_pib_year - min_pib_year)
+        period_options = list(range(1, max_span + 1))
+
+        if (
+            "economy_pib_period" in st.session_state
+            and st.session_state["economy_pib_period"] not in period_options
+        ):
+            del st.session_state["economy_pib_period"]
+
+        default_period_idx = (
+            period_options.index(10)
+            if 10 in period_options
+            else len(period_options) - 1
+        )
+
+        with col_period:
+            selected_period_years = st.selectbox(
+                label="Período (anos)",
+                options=period_options,
+                index=default_period_idx,
+                format_func=lambda n: "Último ano" if n == 1 else f"Últimos {n} anos",
+                key="economy_pib_period",
+            )
+
+        png_bytes = get_pib_chart_png(
+            df_pib,
+            municipality=selected_city,
+            final_year=year,
+            period_years=selected_period_years,
+            include_mg_median=show_mg_median,
+            include_region_median=show_region_median,
+        )
+    else:
+        png_bytes = None
 
     if png_bytes:
         st.image(png_bytes, use_container_width=True)
         st.download_button(
-            label="⬇️ Baixar gráfico (PNG)",
+            label="Baixar Gráfico (PNG)",
+            icon=":material/download:",
             data=png_bytes,
-            file_name=f"pib_per_capita_{selected_city}.png",
+            file_name=f"pib_per_capita_{selected_city}_{year}_ultimos_{selected_period_years}_anos.png",
             mime="image/png",
+            key="download_pib_chart",
         )
     else:
-        st.info(f"Série histórica do PIB per capita indisponível para {selected_city}.")
-
-
-# ---------------------------------------------------------------------------
-# Exemplo de escalabilidade para futuras áreas:
-# Basta descomentar e conectar os novos módulos (saude.py, educacao.py, etc.)
-# ---------------------------------------------------------------------------
-# with st.expander("🏥 **Saúde** — Mortalidade infantil: ...", expanded=False):
-#     st.write("Indicadores de saúde aqui...")
+        st.info(
+            f"Série histórica do PIB per capita indisponível para {selected_city} até {year}."
+        )

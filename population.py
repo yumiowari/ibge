@@ -1,9 +1,15 @@
-import sidrapy as sd
+import pickle
+from pathlib import Path
+
+import matplotlib.pyplot as plt
 import pandas as pd
 import requests
-import matplotlib.pyplot as plt
+import sidrapy as sd
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
+
+POPULATION_CACHE_FILE = Path("population_cache.pkl")
+
 
 class Population:
     """Fetches and structures annual population, demographic density, Indigenous, Quilombola,
@@ -18,13 +24,59 @@ class Population:
         "100 ou mais",
     ]
 
-    def __init__(self):
+    def __init__(
+        self,
+        cache_path: str | Path = POPULATION_CACHE_FILE,
+        force_refresh: bool = False,
+    ):
+        self.cache_path = Path(cache_path)
+        if not force_refresh and self._load_cache():
+            return
+        self.update_local_cache()
+
+    def _load_cache(self) -> bool:
+        """Loads cached tables from disk if available and valid."""
+        if not self.cache_path.exists():
+            return False
+
+        try:
+            with self.cache_path.open("rb") as f:
+                cached = pickle.load(f)
+
+            self.population_table = cached["population_table"]
+            self.area_series = cached["area_series"]
+            self.indigenous_table = cached["indigenous_table"]
+            self.quilombola_table = cached["quilombola_table"]
+            self.age_sex_table = cached["age_sex_table"]
+            self._rgi_by_municipality = cached["rgi_by_municipality"]
+            return True
+        except Exception:
+            return False
+
+    def _save_cache(self) -> None:
+        """Persists structured tables to disk atomically."""
+        payload = {
+            "population_table": self.population_table,
+            "area_series": self.area_series,
+            "indigenous_table": self.indigenous_table,
+            "quilombola_table": self.quilombola_table,
+            "age_sex_table": self.age_sex_table,
+            "rgi_by_municipality": self._rgi_by_municipality,
+        }
+        tmp_path = self.cache_path.with_suffix(self.cache_path.suffix + ".tmp")
+        with tmp_path.open("wb") as f:
+            pickle.dump(payload, f, protocol=pickle.HIGHEST_PROTOCOL)
+        tmp_path.replace(self.cache_path)
+
+    def update_local_cache(self) -> None:
+        """Fetches fresh demographic data from SIDRA/IBGE and saves it to disk."""
         self._init_population()
         self._init_area()
         self._init_indigenous()
         self._init_quilombola()
         self._init_age_sex()
         self._init_rgi()
+        self._save_cache()
 
     def _init_population(self):
         # 1. Total Resident Population (Estimates + Censuses)
@@ -153,6 +205,23 @@ class Population:
     def _init_rgi(self):
         # 6. Cache for Immediate Geographic Regions in Minas Gerais
         self._rgi_by_municipality: dict[str, list[str]] = {}
+        self._fetch_rgi()
+
+    def _fetch_rgi(self):
+        url = "https://servicodados.ibge.gov.br/api/v1/localidades/estados/31/municipios"
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+
+        rgi_groups: dict[int, list[str]] = {}
+        for item in response.json():
+            rgi_id = item["regiao-imediata"]["id"]
+            mun_name = item["nome"]
+            rgi_groups.setdefault(rgi_id, []).append(mun_name)
+
+        self._rgi_by_municipality = {}
+        for members in rgi_groups.values():
+            for member in members:
+                self._rgi_by_municipality[member] = members
 
     def _fetch_sidra_data(
         self,
@@ -248,19 +317,7 @@ class Population:
             )
 
         if not self._rgi_by_municipality:
-            url = "https://servicodados.ibge.gov.br/api/v1/localidades/estados/31/municipios"
-            response = requests.get(url, timeout=30)
-            response.raise_for_status()
-
-            rgi_groups: dict[int, list[str]] = {}
-            for item in response.json():
-                rgi_id = item["regiao-imediata"]["id"]
-                mun_name = item["nome"]
-                rgi_groups.setdefault(rgi_id, []).append(mun_name)
-
-            for members in rgi_groups.values():
-                for member in members:
-                    self._rgi_by_municipality[member] = members
+            self._fetch_rgi()
 
         if municipality not in self._rgi_by_municipality:
             raise ValueError(
@@ -415,80 +472,80 @@ class Population:
         return df_pyramid
 
     def line_plot(
-            self,
-            variable: str,
-            municipality: str,
-            initial_year: int,
-            final_year: int,
-        ) -> Figure:
-            """Plots the evolution of a demographic variable for a municipality over a year range.
-    
-            Args:
-                variable: Metric name ('population' or 'density'.
-                municipality: Name of the municipality in Minas Gerais.
-                initial_year: Start year of the interval (inclusive).
-                final_year: End year of the interval (inclusive).
-    
-            Returns:
-                matplotlib.figure.Figure: The generated line chart figure.
-            """
-            if initial_year > final_year:
-                raise ValueError(
-                    f"initial_year ({initial_year}) cannot be greater than final_year ({final_year})."
-                )
-    
-            variable_map = {
-                "population": (
-                    self.get_population,
-                    "População",
-                    "Habitantes",
-                ),
-                "density": (
-                    self.get_density,
-                    "Densidade Demográfica",
-                    "Habitantes / km²",
-                )
-            }
-    
-            var_key = variable.lower().strip()
-            if var_key not in variable_map:
-                valid_options = ", ".join(f"'{k}'" for k in variable_map)
-                raise ValueError(
-                    f"Invalid variable '{variable}'. Choose from: {valid_options}."
-                )
-    
-            getter_func, title_label, y_label = variable_map[var_key]
-    
-            # Extract values using the existing getter methods
-            years = []
-            values = []
-            for year in range(initial_year, final_year + 1):
-                value = getter_func(municipality=municipality, year=year)
-                if value is not None:
-                    years.append(year)
-                    values.append(value)
-    
-            if not values:
-                raise ValueError(
-                    f"No '{var_key}' data available for {municipality} between {initial_year} and {final_year}."
-                )
-    
-            # Build the line chart
-            fig, ax = plt.subplots(figsize=(10, 5))
-            ax.plot(years, values, marker="o", linewidth=2)
-    
-            ax.set_title(
-                f"{title_label} de {municipality} - MG ({initial_year}–{final_year})",
-                fontsize=13,
-                pad=12,
+        self,
+        variable: str,
+        municipality: str,
+        initial_year: int,
+        final_year: int,
+    ) -> Figure:
+        """Plots the evolution of a demographic variable for a municipality over a year range.
+
+        Args:
+            variable: Metric name ('population' or 'density').
+            municipality: Name of the municipality in Minas Gerais.
+            initial_year: Start year of the interval (inclusive).
+            final_year: End year of the interval (inclusive).
+
+        Returns:
+            matplotlib.figure.Figure: The generated line chart figure.
+        """
+        if initial_year > final_year:
+            raise ValueError(
+                f"initial_year ({initial_year}) cannot be greater than final_year ({final_year})."
             )
-            ax.set_xlabel("Ano", fontsize=11)
-            ax.set_ylabel(y_label, fontsize=11)
-            ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-            ax.grid(True, linestyle="--", alpha=0.5)
-    
-            fig.tight_layout()
-            return fig
+
+        variable_map = {
+            "population": (
+                self.get_population,
+                "População",
+                "Habitantes",
+            ),
+            "density": (
+                self.get_density,
+                "Densidade Demográfica",
+                "Habitantes / km²",
+            ),
+        }
+
+        var_key = variable.lower().strip()
+        if var_key not in variable_map:
+            valid_options = ", ".join(f"'{k}'" for k in variable_map)
+            raise ValueError(
+                f"Invalid variable '{variable}'. Choose from: {valid_options}."
+            )
+
+        getter_func, title_label, y_label = variable_map[var_key]
+
+        # Extract values using the existing getter methods
+        years = []
+        values = []
+        for year in range(initial_year, final_year + 1):
+            value = getter_func(municipality=municipality, year=year)
+            if value is not None:
+                years.append(year)
+                values.append(value)
+
+        if not values:
+            raise ValueError(
+                f"No '{var_key}' data available for {municipality} between {initial_year} and {final_year}."
+            )
+
+        # Build the line chart
+        fig, ax = plt.subplots(figsize=(10, 5))
+        ax.plot(years, values, marker="o", linewidth=2)
+
+        ax.set_title(
+            f"{title_label} de {municipality} - MG ({initial_year}–{final_year})",
+            fontsize=13,
+            pad=12,
+        )
+        ax.set_xlabel("Ano", fontsize=11)
+        ax.set_ylabel(y_label, fontsize=11)
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.grid(True, linestyle="--", alpha=0.5)
+
+        fig.tight_layout()
+        return fig
 
     def age_pyramid(
         self,
@@ -598,23 +655,23 @@ class Population:
         fig.tight_layout()
         return fig
 
-# Testing the methods
 
-population = Population()
+if __name__ == "__main__":
+    population = Population()
 
-print("Municípios começando com Ita:", end=" ")
-print(population.get_municipalities(prefix="Ita"))
-print("População Itajubá (2022): " + str(population.get_population(municipality="Itajubá", year=2022)))
-print("Rank Estadual (2022): " + str(population.get_state_rank_population(municipality="Itajubá", year=2022)))
-print("Rank Regional (2022): " + str(population.get_local_rank_population(municipality="Itajubá", year=2022)))
-print("Densidade Itajubá (2022): " + str(population.get_density(municipality="Itajubá", year=2022)))
-print("Rank Estadual (2022): " + str(population.get_state_rank_density(municipality="Itajubá", year=2022)))
-print("Rank Regional (2022): " + str(population.get_local_rank_density(municipality="Itajubá", year=2022)))
-print("População Indigena (2022): " + str(population.get_indigenous(municipality="Itajubá", year=2022)))
-print("População Quilombola (2022):" + str(population.get_quilombola(municipality="Itajubá", year=2022)))
+    print("Municípios começando com Ita:", end=" ")
+    print(population.get_municipalities(prefix="Ita"))
+    print("População Itajubá (2022): " + str(population.get_population(municipality="Itajubá", year=2022)))
+    print("Rank Estadual (2022): " + str(population.get_state_rank_population(municipality="Itajubá", year=2022)))
+    print("Rank Regional (2022): " + str(population.get_local_rank_population(municipality="Itajubá", year=2022)))
+    print("Densidade Itajubá (2022): " + str(population.get_density(municipality="Itajubá", year=2022)))
+    print("Rank Estadual (2022): " + str(population.get_state_rank_density(municipality="Itajubá", year=2022)))
+    print("Rank Regional (2022): " + str(population.get_local_rank_density(municipality="Itajubá", year=2022)))
+    print("População Indigena (2022): " + str(population.get_indigenous(municipality="Itajubá", year=2022)))
+    print("População Quilombola (2022):" + str(population.get_quilombola(municipality="Itajubá", year=2022)))
 
-fig1 = population.line_plot(variable="population", municipality="Itajubá", initial_year=2002, final_year=2022)
-fig2 = population.line_plot(variable="density", municipality="Itajubá", initial_year=2002, final_year=2022)
-fig3 = population.age_pyramid(municipality="Itajubá", year=2022)
+    fig1 = population.line_plot(variable="population", municipality="Itajubá", initial_year=2002, final_year=2022)
+    fig2 = population.line_plot(variable="density", municipality="Itajubá", initial_year=2002, final_year=2022)
+    fig3 = population.age_pyramid(municipality="Itajubá", year=2022)
 
-plt.show()
+    plt.show()
