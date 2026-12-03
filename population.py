@@ -1,12 +1,11 @@
+import math
 import pickle
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import pandas as pd
+import plotly.graph_objects as go
 import requests
 import sidrapy as sd
-from matplotlib.figure import Figure
-from matplotlib.ticker import MaxNLocator
 
 POPULATION_CACHE_FILE = Path("population_cache.pkl")
 
@@ -475,35 +474,34 @@ class Population:
         self,
         variable: str,
         municipality: str,
-        initial_year: int,
-        final_year: int,
-    ) -> Figure:
-        """Plots the evolution of a demographic variable for a municipality over a year range.
+        initial_year: int | None = None,
+        final_year: int | None = None,
+    ) -> go.Figure | None:
+        """Plots an interactive Plotly line chart of a demographic variable over a year range.
 
         Args:
             variable: Metric name ('population' or 'density').
             municipality: Name of the municipality in Minas Gerais.
-            initial_year: Start year of the interval (inclusive).
-            final_year: End year of the interval (inclusive).
+            initial_year: Start year (inclusive). If None, uses the earliest available year.
+            final_year: End year (inclusive). If None, uses the latest available year.
 
         Returns:
-            matplotlib.figure.Figure: The generated line chart figure.
+            plotly.graph_objects.Figure | None: The generated interactive chart, or None if unavailable.
         """
-        if initial_year > final_year:
-            raise ValueError(
-                f"initial_year ({initial_year}) cannot be greater than final_year ({final_year})."
-            )
-
         variable_map = {
             "population": (
                 self.get_population,
                 "População",
                 "Habitantes",
+                ",.0f",
+                "%{y:,.0f} hab.%{customdata}<extra></extra>",
             ),
             "density": (
                 self.get_density,
                 "Densidade Demográfica",
                 "Habitantes / km²",
+                ",.2f",
+                "%{y:,.2f} hab./km²%{customdata}<extra></extra>",
             ),
         }
 
@@ -514,37 +512,82 @@ class Population:
                 f"Invalid variable '{variable}'. Choose from: {valid_options}."
             )
 
-        getter_func, title_label, y_label = variable_map[var_key]
+        available_years = self.population_table.index.dropna().astype(int).tolist()
+        if not available_years:
+            return None
 
-        # Extract values using the existing getter methods
-        years = []
-        values = []
-        for year in range(initial_year, final_year + 1):
-            value = getter_func(municipality=municipality, year=year)
-            if value is not None:
-                years.append(year)
-                values.append(value)
+        start = min(available_years) if initial_year is None else int(initial_year)
+        end = max(available_years) if final_year is None else int(final_year)
 
-        if not values:
+        if start > end:
             raise ValueError(
-                f"No '{var_key}' data available for {municipality} between {initial_year} and {final_year}."
+                f"initial_year ({start}) cannot be greater than final_year ({end})."
             )
 
-        # Build the line chart
-        fig, ax = plt.subplots(figsize=(10, 5))
-        ax.plot(years, values, marker="o", linewidth=2)
+        getter_func, title_label, y_label, y_tickformat, hover_tpl = variable_map[var_key]
 
-        ax.set_title(
-            f"{title_label} de {municipality} - MG ({initial_year}–{final_year})",
-            fontsize=13,
-            pad=12,
+        years = []
+        values = []
+        for yr in available_years:
+            if start <= yr <= end:
+                value = getter_func(municipality=municipality, year=yr)
+                if value is not None:
+                    years.append(yr)
+                    values.append(value)
+
+        if not values:
+            return None
+
+        start_year, end_year = years[0], years[-1]
+
+        # Variação percentual em relação ao registro anterior (lida com saltos entre Censos)
+        delta_labels = []
+        for i, val in enumerate(values):
+            if i == 0 or values[i - 1] == 0:
+                delta_labels.append("")
+            else:
+                pct = (val - values[i - 1]) / values[i - 1] * 100
+                prev_yr = years[i - 1]
+                delta_labels.append(f" ({pct:+.1f}% vs. {prev_yr})".replace(".", ","))
+
+        fig = go.Figure()
+        fig.add_trace(
+            go.Scatter(
+                x=years,
+                y=values,
+                mode="lines+markers",
+                name=title_label,
+                line=dict(color="#1f77b4", width=2.5),
+                marker=dict(size=7),
+                customdata=delta_labels,
+                hovertemplate=hover_tpl,
+            )
         )
-        ax.set_xlabel("Ano", fontsize=11)
-        ax.set_ylabel(y_label, fontsize=11)
-        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-        ax.grid(True, linestyle="--", alpha=0.5)
 
-        fig.tight_layout()
+        fig.update_layout(
+            title=dict(
+                text=f"{title_label} de {municipality} — MG ({start_year}–{end_year})",
+                font=dict(size=16),
+            ),
+            template="plotly_white",
+            hovermode="x unified",
+            separators=",.",
+            showlegend=False,
+            xaxis=dict(
+                title="Ano",
+                tickformat="d",
+                dtick=1 if (end_year - start_year) <= 15 else None,
+                rangeslider=dict(visible=True, thickness=0.08),
+            ),
+            yaxis=dict(
+                title=y_label,
+                tickformat=y_tickformat,
+                gridcolor="rgba(0,0,0,0.08)",
+            ),
+            margin=dict(l=65, r=20, t=70, b=40),
+            height=500,
+        )
+
         return fig
 
     def age_pyramid(
@@ -552,8 +595,8 @@ class Population:
         municipality: str,
         year: str | int = 2022,
         as_percentage: bool = True,
-    ) -> Figure:
-        """Plots a demographic age pyramid for a municipality in a given year.
+    ) -> go.Figure | None:
+        """Plots an interactive Plotly demographic age pyramid for a municipality.
 
         Args:
             municipality: Name of the municipality in Minas Gerais.
@@ -561,100 +604,167 @@ class Population:
             as_percentage: If True, plots percentages of total population; otherwise plots raw counts.
 
         Returns:
-            matplotlib.figure.Figure: The generated age pyramid figure.
+            plotly.graph_objects.Figure | None: The generated age pyramid, or None if unavailable.
         """
         try:
             year_int = int(year)
         except (TypeError, ValueError) as exc:
             raise ValueError(f"Invalid year '{year}'. Expected a numeric year.") from exc
 
-        df_pyramid = self.get_age_pyramid(
+        df_counts = self.get_age_pyramid(
             municipality=municipality,
             year=year_int,
-            as_percentage=as_percentage,
+            as_percentage=False,
         )
+        if df_counts is None:
+            return None
 
-        if df_pyramid is None:
-            raise ValueError(
-                f"No age pyramid data available for {municipality} in {year_int}."
+        total_pop = df_counts.values.sum()
+        if total_pop == 0:
+            return None
+
+        df_pct = (df_counts / total_pop * 100).round(2)
+        df_plot = df_pct if as_percentage else df_counts
+
+        age_labels = df_plot.index.tolist()
+        male_vals = -df_plot["male"].values
+        female_vals = df_plot["female"].values
+
+        male_custom = list(zip(df_counts["male"].tolist(), df_pct["male"].tolist()))
+        female_custom = list(zip(df_counts["female"].tolist(), df_pct["female"].tolist()))
+
+        # Ticks simétricos positivos nos dois lados do eixo X
+        max_val = float(max(df_plot["male"].max(), df_plot["female"].max()))
+        if max_val > 0:
+            raw_step = max_val / 5
+            magnitude = 10 ** math.floor(math.log10(raw_step))
+            normalized = raw_step / magnitude
+            if normalized <= 1:
+                step = 1 * magnitude
+            elif normalized <= 2:
+                step = 2 * magnitude
+            elif normalized <= 2.5:
+                step = 2.5 * magnitude
+            elif normalized <= 5:
+                step = 5 * magnitude
+            else:
+                step = 10 * magnitude
+
+            n_steps = max(1, math.ceil(max_val / step))
+            max_tick = n_steps * step
+            tickvals = (
+                [round(-i * step, 6) for i in range(n_steps, 0, -1)]
+                + [0]
+                + [round(i * step, 6) for i in range(1, n_steps + 1)]
             )
-
-        age_labels = df_pyramid.index.tolist()
-        y_pos = range(len(age_labels))
-        male_vals = -df_pyramid["male"].values
-        female_vals = df_pyramid["female"].values
-
-        fig, ax = plt.subplots(figsize=(10, 6.5))
-
-        # Subtle alternating horizontal row bands (IBGE style)
-        for i in y_pos:
-            if i % 2 == 0:
-                ax.axhspan(i - 0.5, i + 0.5, color="#f5f6f8", zorder=0)
-
-        # Horizontal bars: men to the left (negative), women to the right (positive)
-        ax.barh(
-            y_pos,
-            male_vals,
-            height=0.68,
-            color="#74c6b5",
-            label="HOMENS",
-            zorder=3,
-        )
-        ax.barh(
-            y_pos,
-            female_vals,
-            height=0.68,
-            color="#1b7898",
-            label="MULHERES",
-            zorder=3,
-        )
-
-        # Center vertical divider line
-        ax.axvline(0, color="#666666", linewidth=0.8, zorder=4)
-
-        # Symmetric X-axis limits and positive tick labels on both sides
-        max_val = max(df_pyramid["male"].max(), df_pyramid["female"].max())
-        x_limit = max_val * 1.15 if max_val > 0 else 1
-        ax.set_xlim(-x_limit, x_limit)
-
-        xticks = ax.get_xticks()
-        if as_percentage:
-            ax.set_xticklabels([f"{abs(x):.1f}%" for x in xticks], fontsize=9, color="#444444")
+            x_limit = max(max_tick, max_val * 1.08)
         else:
-            ax.set_xticklabels([f"{int(abs(x)):,}".replace(",", ".") for x in xticks], fontsize=9, color="#444444")
+            tickvals = [-1, 0, 1]
+            x_limit = 1
 
-        # Y-axis formatting ('0 a 4' at bottom up to '100 ou mais' at top)
-        ax.set_ylim(-0.6, len(age_labels) - 0.4)
-        ax.set_yticks(list(y_pos))
-        ax.set_yticklabels(age_labels, fontsize=9.5, color="#222222")
-        ax.tick_params(axis="y", length=0, pad=8)
-        ax.tick_params(axis="x", length=3, color="#cccccc")
+        if as_percentage:
+            ticktext = [f"{abs(v):.1f}%".replace(".", ",") for v in tickvals]
+        else:
+            ticktext = [f"{int(round(abs(v))):,}".replace(",", ".") for v in tickvals]
 
-        # Clean spines
-        for spine in ["top", "right", "left"]:
-            ax.spines[spine].set_visible(False)
-        ax.spines["bottom"].set_color("#cccccc")
-
-        # Title and bottom legend
-        ax.set_title(
-            f"Pirâmide Etária - {municipality} (MG) - {year_int}",
-            loc="left",
-            fontsize=13,
-            fontweight="bold",
-            color="#111111",
-            pad=14,
+        # Faixas horizontais alternadas (estilo IBGE) + eixo central em 0
+        shapes = [
+            dict(
+                type="rect",
+                xref="paper",
+                x0=0,
+                x1=1,
+                yref="y",
+                y0=i - 0.5,
+                y1=i + 0.5,
+                fillcolor="#f5f6f8",
+                line_width=0,
+                layer="below",
+            )
+            for i in range(len(age_labels))
+            if i % 2 == 0
+        ]
+        shapes.append(
+            dict(
+                type="line",
+                xref="x",
+                x0=0,
+                x1=0,
+                yref="paper",
+                y0=0,
+                y1=1,
+                line=dict(color="#666666", width=1),
+                layer="above",
+            )
         )
-        ax.legend(
-            loc="upper center",
-            bbox_to_anchor=(0.5, -0.06),
-            ncol=2,
-            frameon=False,
-            fontsize=9.5,
+
+        fig = go.Figure()
+
+        fig.add_trace(
+            go.Bar(
+                y=age_labels,
+                x=male_vals,
+                orientation="h",
+                name="HOMENS",
+                marker_color="#74c6b5",
+                width=0.68,
+                customdata=male_custom,
+                hovertemplate="<b>%{customdata[0]:,.0f}</b> hab. (%{customdata[1]:.2f}%)<extra></extra>",
+            )
         )
 
-        fig.tight_layout()
+        fig.add_trace(
+            go.Bar(
+                y=age_labels,
+                x=female_vals,
+                orientation="h",
+                name="MULHERES",
+                marker_color="#1b7898",
+                width=0.68,
+                customdata=female_custom,
+                hovertemplate="<b>%{customdata[0]:,.0f}</b> hab. (%{customdata[1]:.2f}%)<extra></extra>",
+            )
+        )
+
+        fig.update_layout(
+            title=dict(
+                text=f"Pirâmide Etária — {municipality} (MG) — {year_int}",
+                font=dict(size=16),
+            ),
+            template="plotly_white",
+            barmode="overlay",
+            hovermode="y unified",
+            separators=",.",
+            shapes=shapes,
+            xaxis=dict(
+                range=[-x_limit, x_limit],
+                tickmode="array",
+                tickvals=tickvals,
+                ticktext=ticktext,
+                showgrid=False,
+                zeroline=False,
+                linecolor="#cccccc",
+                ticks="outside",
+                tickcolor="#cccccc",
+            ),
+            yaxis=dict(
+                categoryorder="array",
+                categoryarray=age_labels,
+                showgrid=False,
+                tickfont=dict(size=11, color="#222222"),
+            ),
+            legend=dict(
+                orientation="h",
+                yanchor="top",
+                y=-0.08,
+                xanchor="center",
+                x=0.5,
+            ),
+            margin=dict(l=90, r=20, t=60, b=60),
+            height=620,
+        )
+
         return fig
-
 
 if __name__ == "__main__":
     population = Population()
@@ -674,4 +784,6 @@ if __name__ == "__main__":
     fig2 = population.line_plot(variable="density", municipality="Itajubá", initial_year=2002, final_year=2022)
     fig3 = population.age_pyramid(municipality="Itajubá", year=2022)
 
-    plt.show()
+    for fig in (fig1, fig2, fig3):
+        if fig is not None:
+            fig.show()

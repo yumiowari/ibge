@@ -305,31 +305,6 @@ def render_indicator_card(
         if show_rank:
             st.caption(fmt_rank(rank_mg, total_mg, rank_region, total_region, region_name))
 
-
-# ---------------------------------------------------------------------------
-# Barra lateral (opções do gráfico e atualização da API)
-# ---------------------------------------------------------------------------
-with st.sidebar:
-    st.header("Configurações")
-    show_region_median = st.checkbox("Mostrar mediana da Região Imediata", value=True)
-    show_mg_median = st.checkbox("Mostrar mediana de Minas Gerais", value=True)
-
-    st.divider()
-    if st.button("Atualizar dados do IBGE", icon=":material/sync:", use_container_width=True):
-        with st.spinner("Consultando API do IBGE..."):
-            eco.update_local_cache()
-            pop.update_local_cache()
-        load_data.clear()
-        load_health_data.clear()
-        load_education_data.clear()
-        get_pib_chart_png.clear()
-        get_health_chart_png.clear()
-        get_population_service.clear()
-        gm.carregar_dados_mortalidade.cache_clear()
-        gs.carregar_dados_sus.cache_clear()
-        st.success("Dados atualizados!")
-        st.rerun()
-
 # ---------------------------------------------------------------------------
 # Cabeçalho e seletor pesquisável de municípios e anos
 # ---------------------------------------------------------------------------
@@ -523,61 +498,45 @@ with st.expander(populacao_header, expanded=False, icon=":material/groups:"):
 
     st.divider()
 
-    col_plot, col_span = st.columns([2, 1])
-
-    with col_plot:
-        plot_type = st.selectbox(
-            label="Selecione o Gráfico",
-            options=["População", "Densidade Demográfica", "Pirâmide Etária"],
-            index=0,
-            key="pop_plot_type",
-        )
-
-    num_years = 10
-    with col_span:
-        if plot_type != "Pirâmide Etária":
-            span_options = list(range(1, 57))
-            num_years = st.selectbox(
-                label="Período (anos)",
-                options=span_options,
-                index=span_options.index(10),
-                format_func=lambda n: "Último ano" if n == 1 else f"Últimos {n} anos",
-            )
+    plot_type = st.selectbox(
+        label="Selecione o Gráfico",
+        options=["População", "Densidade Demográfica", "Pirâmide Etária"],
+        index=0,
+        key="pop_plot_type",
+    )
 
     if plot_type == "População":
         fig = pop.line_plot(
             variable="population",
             municipality=selected_city,
-            initial_year=year - num_years,
+            initial_year=None,
             final_year=year,
         )
-        file_name = f"populacao_{selected_city}_{year - num_years}_{year}.png"
+        file_name = f"populacao_{selected_city}_{year}"
     elif plot_type == "Densidade Demográfica":
         fig = pop.line_plot(
             variable="density",
             municipality=selected_city,
-            initial_year=year - num_years,
+            initial_year=None,
             final_year=year,
         )
-        file_name = f"densidade_{selected_city}_{year - num_years}_{year}.png"
+        file_name = f"densidade_{selected_city}_{year}"
     else:
         fig = pop.age_pyramid(municipality=selected_city)
-        file_name = f"piramide_etaria_{selected_city}.png"
+        file_name = f"piramide_etaria_{selected_city}"
 
     if fig is not None:
-        buf = BytesIO()
-        fig.savefig(buf, format="png", bbox_inches="tight", dpi=150)
-        plt.close(fig)
-        png_data = buf.getvalue()
-
-        st.image(png_data, use_container_width=True)
-        st.download_button(
-            label="Baixar Gráfico (PNG)",
-            icon=":material/download:",
-            data=png_data,
-            file_name=file_name,
-            mime="image/png",
-            key="download_pop_chart",
+        st.plotly_chart(
+            fig,
+            width="stretch",
+            config={
+                "displaylogo": False,
+                "toImageButtonOptions": {
+                    "format": "png",
+                    "filename": file_name,
+                    "scale": 2,
+                },
+            },
         )
     else:
         st.info(f"Gráfico indisponível para {selected_city}.")
@@ -681,62 +640,28 @@ with st.expander(economia_header, expanded=False, icon=":material/payments:"):
 
     st.divider()
 
-    # Gráfico PNG do histórico do PIB per capita com seletor de todos os anos disponíveis
-    city_pib_years = df_pib.loc[
-        (df_pib["municipality"] == selected_city) & (df_pib["year"] <= year),
-        "year",
-    ].dropna()
+    # Gráfico interativo (Plotly) do histórico completo do PIB per capita
+    fig_pib = get_pib_chart_png(
+        df_pib,
+        municipality=selected_city,
+        final_year=year,
+        period_years=None,
+        include_mg_median=True,
+        include_region_median=True,
+    )
 
-    col_buffer, col_period = st.columns([2, 1])
-
-    selected_period_years = None
-    if not city_pib_years.empty:
-        min_pib_year = int(city_pib_years.min())
-        max_pib_year = int(city_pib_years.max())
-        max_span = max(1, max_pib_year - min_pib_year)
-        period_options = list(range(1, max_span + 1))
-
-        if (
-            "economy_pib_period" in st.session_state
-            and st.session_state["economy_pib_period"] not in period_options
-        ):
-            del st.session_state["economy_pib_period"]
-
-        default_period_idx = (
-            period_options.index(10)
-            if 10 in period_options
-            else len(period_options) - 1
-        )
-
-        with col_period:
-            selected_period_years = st.selectbox(
-                label="Período (anos)",
-                options=period_options,
-                index=default_period_idx,
-                format_func=lambda n: "Último ano" if n == 1 else f"Últimos {n} anos",
-                key="economy_pib_period",
-            )
-
-        png_bytes = get_pib_chart_png(
-            df_pib,
-            municipality=selected_city,
-            final_year=year,
-            period_years=selected_period_years,
-            include_mg_median=show_mg_median,
-            include_region_median=show_region_median,
-        )
-    else:
-        png_bytes = None
-
-    if png_bytes:
-        st.image(png_bytes, use_container_width=True)
-        st.download_button(
-            label="Baixar Gráfico (PNG)",
-            icon=":material/download:",
-            data=png_bytes,
-            file_name=f"pib_per_capita_{selected_city}_{year}_ultimos_{selected_period_years}_anos.png",
-            mime="image/png",
-            key="download_pib_chart",
+    if fig_pib is not None:
+        st.plotly_chart(
+            fig_pib,
+            width="stretch",
+            config={
+                "displaylogo": False,
+                "toImageButtonOptions": {
+                    "format": "png",
+                    "filename": f"pib_per_capita_{selected_city}_{year}",
+                    "scale": 2,
+                },
+            },
         )
     else:
         st.info(
@@ -829,21 +754,24 @@ with st.expander(saude_header, expanded=False, icon=":material/health_and_safety
     )
 
     if health_plot_type == "Taxa de Mortalidade Infantil":
-        health_png = get_health_chart_png("mortalidade", selected_city)
-        health_file_name = f"mortalidade_infantil_{selected_city}.png"
+        health_fig = gm.infant_mortality_per_city(selected_city, final_year=year)
+        health_file_name = f"mortalidade_infantil_{selected_city}_{year}"
     else:
-        health_png = get_health_chart_png("sus", selected_city)
-        health_file_name = f"estabelecimentos_sus_{selected_city}.png"
+        health_fig = gs.sus_establishments_per_city(selected_city, final_year=year)
+        health_file_name = f"estabelecimentos_sus_{selected_city}_{year}"
 
-    if health_png is not None:
-        st.image(health_png, use_container_width=True)
-        st.download_button(
-            label="Baixar Gráfico (PNG)",
-            icon=":material/download:",
-            data=health_png,
-            file_name=health_file_name,
-            mime="image/png",
-            key="download_health_chart",
+    if health_fig is not None:
+        st.plotly_chart(
+            health_fig,
+            width="stretch",
+            config={
+                "displaylogo": False,
+                "toImageButtonOptions": {
+                    "format": "png",
+                    "filename": health_file_name,
+                    "scale": 2,
+                },
+            },
         )
     else:
         st.info(f"Gráfico de {health_plot_type.lower()} indisponível para {selected_city}.")
@@ -956,47 +884,65 @@ with st.expander(educacao_header, expanded=False, icon=":material/school:"):
         )
 
         if edu_plot_type == "Comparação do IDEB":
-            edu_cities = df_edu["municipio"].dropna().tolist()
             city_key = selected_city.strip().lower()
-            matched_city = df_edu.loc[df_edu["city_key"] == city_key, "municipio"]
+            region_city_keys = {
+                str(mun).strip().lower()
+                for mun, reg in region_map.items()
+                if pd.notna(region_name) and pd.notna(reg) and reg == region_name
+            }
+            region_city_keys.add(city_key)
 
-            default_cities: list[str] = []
-            if not matched_city.empty:
-                default_cities.append(matched_city.iloc[0])
-            for ref_city in ["Belo Horizonte", "Pouso Alegre", "Itajubá"]:
-                if ref_city in edu_cities and ref_city not in default_cities and len(default_cities) < 3:
-                    default_cities.append(ref_city)
+            df_regiao = df_edu.loc[df_edu["city_key"].isin(region_city_keys)].copy()
+            df_regiao["_is_selected"] = df_regiao["city_key"] == city_key
+            df_regiao = df_regiao.sort_values(
+                by=["_is_selected", "municipio"],
+                ascending=[False, True],
+            )
+            municipios_regiao = df_regiao["municipio"].dropna().tolist()
 
-            municipios_escolhidos = st.multiselect(
-                label="Municípios para comparar",
-                options=edu_cities,
-                default=default_cities,
-                key=f"edu_ideb_cities_{selected_city}",
+            titulo_ideb = (
+                f"IDEB da Rede Pública — Região Imediata de {region_name}"
+                if pd.notna(region_name)
+                else f"IDEB da Rede Pública — {selected_city}"
             )
 
-            if not municipios_escolhidos:
-                st.info("Selecione pelo menos um município para comparar.")
+            fig_edu = edu.grafico_comparacao_ideb(
+                df_edu,
+                municipios_escolhidos=municipios_regiao,
+                municipio_destaque=selected_city,
+                titulo=titulo_ideb,
+            )
+
+            if fig_edu is not None:
+                st.plotly_chart(
+                    fig_edu,
+                    width="stretch",
+                    config={
+                        "displaylogo": False,
+                        "toImageButtonOptions": {
+                            "format": "png",
+                            "filename": f"comparacao_ideb_{selected_city}",
+                            "scale": 2,
+                        },
+                    },
+                )
             else:
-                sub_ideb = df_edu.loc[df_edu["municipio"].isin(municipios_escolhidos)]
-                if sub_ideb[["ideb_iniciais", "ideb_finais"]].notna().any().any():
-                    fig_edu = edu.grafico_comparacao_ideb(df_edu, municipios_escolhidos)
-                    st.plotly_chart(fig_edu, use_container_width=True)
-                else:
-                    st.info("Dados de IDEB indisponíveis para os municípios selecionados.")
+                st.info("Dados de IDEB indisponíveis para os municípios desta região imediata.")
 
         elif edu_plot_type == "Ranking de Escolarização":
             max_valid = int(df_edu["escolarizacao"].notna().sum())
             if max_valid == 0:
                 st.info("Dados de escolarização indisponíveis.")
             else:
+                max_slider = min(50, max_valid)
                 col_qty, col_order = st.columns([2, 1])
                 with col_qty:
-                    if max_valid > 1:
+                    if max_slider > 1:
                         quantidade = st.slider(
                             label="Quantidade de municípios",
-                            min_value=1,
-                            max_value=max_valid,
-                            value=min(20, max_valid),
+                            min_value=min(5, max_slider),
+                            max_value=max_slider,
+                            value=min(20, max_slider),
                             key="edu_rank_qty",
                         )
                     else:
@@ -1005,42 +951,63 @@ with st.expander(educacao_header, expanded=False, icon=":material/school:"):
                     maiores = (
                         st.radio(
                             label="Exibir",
-                            options=["Maiores taxas", "Menores taxas"],
+                            options=["Menores taxas", "Maiores taxas"],
+                            index=0,
                             key="edu_rank_order",
                         )
                         == "Maiores taxas"
                     )
 
-                fig_edu = edu.grafico_ranking_escolarizacao(df_edu, quantidade, maiores)
-                st.plotly_chart(fig_edu, use_container_width=True)
-                st.caption("Municípios empatados podem ficar fora do limite selecionado.")
+                fig_edu = edu.grafico_ranking_escolarizacao(
+                    df_edu,
+                    quantidade=quantidade,
+                    maiores=maiores,
+                    municipio_destaque=selected_city,
+                )
+                if fig_edu is not None:
+                    ordem_slug = "maiores" if maiores else "menores"
+                    st.plotly_chart(
+                        fig_edu,
+                        width="stretch",
+                        config={
+                            "displaylogo": False,
+                            "toImageButtonOptions": {
+                                "format": "png",
+                                "filename": f"ranking_escolarizacao_{ordem_slug}_{selected_city}",
+                                "scale": 2,
+                            },
+                        },
+                    )
+                    st.caption(
+                        "Empates na posição limite são incluídos automaticamente com a mesma colocação."
+                    )
+                else:
+                    st.info("Dados de escolarização indisponíveis.")
 
         else:
-            base_disp = df_edu.dropna(subset=["ideb_iniciais", "ideb_finais"])
-            if base_disp.empty:
-                st.info("Dados insuficientes para gerar a dispersão dos IDEBs.")
+            fig_edu = edu.grafico_dispersao_ideb(
+                df_edu,
+                municipio_destaque=selected_city,
+            )
+            if fig_edu is not None:
+                st.plotly_chart(
+                    fig_edu,
+                    width="stretch",
+                    config={
+                        "displaylogo": False,
+                        "toImageButtonOptions": {
+                            "format": "png",
+                            "filename": f"dispersao_ideb_{selected_city}",
+                            "scale": 2,
+                        },
+                    },
+                )
+                st.caption(
+                    "Cada ponto é um município; as linhas pontilhadas indicam a mediana de MG "
+                    "e os indicadores não acompanham uma mesma turma."
+                )
             else:
-                fig_edu = edu.grafico_dispersao_ideb(df_edu)
-
-                # Destaca o município selecionado sobre os demais pontos de MG
-                city_disp = base_disp.loc[base_disp["city_key"] == selected_city.strip().lower()]
-                if not city_disp.empty:
-                    fig_edu.add_scatter(
-                        x=city_disp["ideb_iniciais"],
-                        y=city_disp["ideb_finais"],
-                        mode="markers",
-                        name=selected_city,
-                        text=city_disp["municipio"],
-                        hovertemplate=(
-                            "<b>%{text}</b><br>"
-                            "IDEB — anos iniciais: %{x:.1f}<br>"
-                            "IDEB — anos finais: %{y:.1f}<extra></extra>"
-                        ),
-                        marker={"size": 12, "color": "#EF4444", "line": {"width": 2, "color": "white"}},
-                    )
-
-                st.plotly_chart(fig_edu, use_container_width=True)
-                st.caption("Cada ponto é um município; os indicadores não acompanham uma mesma turma.")
+                st.info("Dados insuficientes para gerar a dispersão dos IDEBs.")
 
 # ---------------------------------------------------------------------------
 # About

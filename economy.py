@@ -1,8 +1,6 @@
-import io
 import time
-import matplotlib.pyplot as plt
-import matplotlib.ticker as mtick
 import pandas as pd
+import plotly.graph_objects as go
 import requests
 
 INDICATORS = {
@@ -202,7 +200,6 @@ def get_municipality_economy_snapshot(
 
     return snapshot
 
-
 def plot_pib_per_capita(
     df_pib: pd.DataFrame,
     municipality: str,
@@ -211,7 +208,7 @@ def plot_pib_per_capita(
     include_mg_median: bool = True,
     include_region_median: bool = True,
     output_base_path: str | None = "pib_per_capita",
-) -> bytes | None:
+) -> go.Figure | None:
     df_filtered = df_pib.copy()
 
     # Limita ao teto selecionado no cabeçalho
@@ -239,15 +236,27 @@ def plot_pib_per_capita(
         (df_filtered["year"] >= start_year) & (df_filtered["year"] <= end_year)
     ]
 
-    fig, ax = plt.subplots(figsize=(10, 5.5))
+    # Calcula a variação percentual ano a ano para exibir no hover
+    yoy = subset["pib_per_capita"].pct_change() * 100
+    yoy_labels = [
+        f" ({val:+.1f}% vs. ano ant.)".replace(".", ",") if pd.notna(val) else ""
+        for val in yoy
+    ]
+
+    fig = go.Figure()
 
     # 1) Curva do município
-    ax.plot(
-        subset["year"],
-        subset["pib_per_capita"],
-        marker="o",
-        linewidth=2,
-        label=municipality,
+    fig.add_trace(
+        go.Scatter(
+            x=subset["year"],
+            y=subset["pib_per_capita"],
+            mode="lines+markers",
+            name=municipality,
+            line=dict(color="#1f77b4", width=2.5),
+            marker=dict(size=7),
+            customdata=yoy_labels,
+            hovertemplate="R$ %{y:,.2f}%{customdata}<extra></extra>",
+        )
     )
 
     # 2) Curva da mediana da Região Geográfica Imediata
@@ -260,13 +269,15 @@ def plot_pib_per_capita(
             .median()
             .reset_index()
         )
-        ax.plot(
-            region_median["year"],
-            region_median["pib_per_capita"],
-            linestyle="-.",
-            color="tab:orange",
-            linewidth=1.8,
-            label=f"Mediana Região {region_name} ({n_region_mun} municípios)",
+        fig.add_trace(
+            go.Scatter(
+                x=region_median["year"],
+                y=region_median["pib_per_capita"],
+                mode="lines",
+                name=f"Mediana Região {region_name} ({n_region_mun} municípios)",
+                line=dict(color="#ff7f0e", width=2, dash="dashdot"),
+                hovertemplate="R$ %{y:,.2f}<extra></extra>",
+            )
         )
 
     # 3) Curva da mediana de MG
@@ -277,46 +288,55 @@ def plot_pib_per_capita(
             .median()
             .reset_index()
         )
-        ax.plot(
-            mg_median["year"],
-            mg_median["pib_per_capita"],
-            linestyle="--",
-            color="gray",
-            linewidth=1.8,
-            label=f"Mediana MG ({n_municipalities} municípios)",
+        fig.add_trace(
+            go.Scatter(
+                x=mg_median["year"],
+                y=mg_median["pib_per_capita"],
+                mode="lines",
+                name=f"Mediana MG ({n_municipalities} municípios)",
+                line=dict(color="#7f7f7f", width=2, dash="dash"),
+                hovertemplate="R$ %{y:,.2f}<extra></extra>",
+            )
         )
 
-    ax.set_title(
-        f"Evolução Histórica do PIB per capita — {municipality} ({start_year}–{end_year})",
-        fontsize=13,
-        pad=12,
+    fig.update_layout(
+        title=dict(
+            text=f"Evolução Histórica do PIB per capita — {municipality} ({start_year}–{end_year})",
+            font=dict(size=16),
+        ),
+        template="plotly_white",
+        hovermode="x unified",
+        separators=",.",  # Padrão brasileiro: vírgula decimal, ponto de milhar
+        xaxis=dict(
+            title="Ano",
+            tickformat="d",  # Mantém anos inteiros mesmo com zoom
+            dtick=1 if (end_year - start_year) <= 15 else None,
+            rangeslider=dict(visible=True, thickness=0.08),
+        ),
+        yaxis=dict(
+            title="PIB per capita (R$)",
+            tickprefix="R$ ",
+            tickformat=",.0f",
+            gridcolor="rgba(0,0,0,0.08)",
+        ),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0,
+        ),
+        margin=dict(l=60, r=20, t=90, b=40),
+        height=520,
     )
-    ax.set_xlabel("Ano")
-    ax.set_ylabel("PIB per capita (R$)")
-    ax.xaxis.set_major_locator(mtick.MaxNLocator(integer=True))
-    ax.yaxis.set_major_formatter(
-        mtick.FuncFormatter(lambda x, _: f"R$ {x:,.0f}".replace(",", "."))
-    )
-    ax.grid(True, linestyle=":", alpha=0.6)
-    ax.legend(frameon=True)
-    plt.tight_layout()
 
-    # Gera PNG em memória
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=150)
-    buf.seek(0)
-    png_bytes = buf.getvalue()
-
-    # Salva em disco apenas se um caminho base for informado
+    # Salva HTML interativo em disco se um caminho base for informado
     if output_base_path:
-        output_path = f"{output_base_path}_{municipality}_{start_year}_{end_year}.png"
-        with open(output_path, "wb") as f:
-            f.write(png_bytes)
-        print(f"Gráfico salvo em: {output_path}")
+        output_path = f"{output_base_path}_{municipality}_{start_year}_{end_year}.html"
+        fig.write_html(output_path, include_plotlyjs="cdn")
+        print(f"Gráfico interativo salvo em: {output_path}")
 
-    plt.close(fig)  # evita vazamento de memória no Streamlit
-    return png_bytes
-
+    return fig
 
 def update_local_cache() -> tuple[pd.DataFrame, pd.DataFrame]:
     panorama, pib = bootstrap_panorama()

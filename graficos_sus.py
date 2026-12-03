@@ -1,8 +1,9 @@
 from functools import lru_cache
 from pathlib import Path
 import re
-import matplotlib.pyplot as plt
+
 import pandas as pd
+import plotly.graph_objects as go
 
 ARQUIVO_SAUDE = Path(__file__).parent / "Serviços de saúde.csv"
 
@@ -41,49 +42,87 @@ def listar_cidades_sus(caminho_csv: str | Path = ARQUIVO_SAUDE) -> list[str]:
     return sorted(df["Cidade"].unique().tolist())
 
 
-def sus_establishments_per_city(city: str, caminho_csv: str | Path = ARQUIVO_SAUDE):
+def sus_establishments_per_city(
+    city: str,
+    caminho_csv: str | Path = ARQUIVO_SAUDE,
+    final_year: int | None = None,
+) -> go.Figure | None:
     df = carregar_dados_sus(caminho_csv)
-    df_cidade = df[df["Cidade"].str.lower() == city.strip().lower()].sort_values("Ano")
+    df_cidade = df[df["Cidade"].str.lower() == city.strip().lower()].copy()
 
     if df_cidade.empty:
-        raise ValueError(f"Cidade '{city}' não encontrada na base de dados.")
+        return None
 
+    df_cidade["_ano_int"] = df_cidade["Ano"].astype(int)
+    if final_year is not None:
+        df_cidade = df_cidade[df_cidade["_ano_int"] <= int(final_year)]
+
+    df_cidade = df_cidade.sort_values("_ano_int")
+    if df_cidade.empty:
+        return None
+
+    city_name = df_cidade["Cidade"].iloc[0]
     years = df_cidade["Ano"].tolist()
     counts = df_cidade["Quantidade"].astype(int).tolist()
+    max_count = max(counts)
 
-    fig, axis = plt.subplots(figsize=(10, 5), dpi=300)  # 3000x1500 px
+    colors = [
+        "#CE1446" if (max_count > 0 and c == max_count) else "#E17572"
+        for c in counts
+    ]
+    bar_labels = [f"{c:,}".replace(",", ".") for c in counts]
 
-    # Destaca a barra com a maior quantidade de estabelecimentos do SUS
-    colors = ["#CE1446" if count == max(counts) else "#E17572" for count in counts]
+    delta_labels = []
+    for i, count in enumerate(counts):
+        if i == 0:
+            delta_labels.append("")
+        else:
+            diff = count - counts[i - 1]
+            prev_yr = years[i - 1]
+            if diff == 0:
+                delta_labels.append(f" (sem variação vs. {prev_yr})")
+            else:
+                delta_labels.append(f" ({diff:+d} vs. {prev_yr})")
 
-    bars = axis.bar(years, counts, color=colors, width=0.45)
-
-    axis.set_ylabel("Estabelecimentos SUS")
-    axis.set_title(f"Estabelecimentos de Saúde do SUS — {df_cidade['Cidade'].iloc[0]}", pad=12)
-
-    # Remove os rótulos do eixo vertical
-    axis.set_yticks([])
-
-    # Remove as linhas de borda do gráfico
-    for spine in ["top", "left", "right"]:
-        axis.spines[spine].set_visible(False)
-
-    # Insere rótulos inteiros sobre as barras
-    rotulos = [str(c) for c in counts]
-    axis.bar_label(
-        bars,
-        labels=rotulos,
-        padding=3,
-        fontsize=9,
-        fontweight="bold",
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=years,
+            y=counts,
+            width=0.45,
+            marker_color=colors,
+            text=bar_labels,
+            textposition="outside",
+            textfont=dict(size=12, color="#222222"),
+            cliponaxis=False,
+            customdata=delta_labels,
+            hovertemplate="<b>%{y:,.0f}</b> estabelecimentos%{customdata}<extra></extra>",
+        )
     )
 
-    # Aumenta o limite vertical em 15% para dar espaço aos rótulos de dados
-    topo = max(counts) if max(counts) > 0 else 1
-    axis.set_ylim(0, topo * 1.15)
+    y_top = max_count * 1.18 if max_count > 0 else 1
 
-    # Rotaciona os rótulos do eixo horizontal em 30º
-    axis.tick_params(axis="x", rotation=30)
-    fig.tight_layout()
+    fig.update_layout(
+        title=dict(
+            text=f"Estabelecimentos de Saúde do SUS — {city_name}",
+            font=dict(size=16),
+        ),
+        template="plotly_white",
+        hovermode="x unified",
+        separators=",.",
+        showlegend=False,
+        xaxis=dict(
+            title="Ano",
+            type="category",
+        ),
+        yaxis=dict(
+            title="Estabelecimentos SUS",
+            tickformat=",d",
+            range=[0, y_top],
+            gridcolor="rgba(0,0,0,0.08)",
+        ),
+        margin=dict(l=65, r=20, t=70, b=40),
+        height=460,
+    )
 
     return fig
