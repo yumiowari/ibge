@@ -3,6 +3,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
+import requests
+from textwrap import dedent
 
 import economy as eco
 from economy import PANORAMA_CSV, PIB_CSV
@@ -10,6 +12,8 @@ import educacao as edu
 import graficos_mortalidade as gm
 import graficos_sus as gs
 from population import Population
+
+from utils import compute_zoom_viewbox, load_mg_svg, extract_mg_bboxes, render_zoomed_svg
 
 # ---------------------------------------------------------------------------
 # Configuração da página (layout centralizado)
@@ -375,13 +379,121 @@ region_map = (
     .to_dict()
 )
 
-st.markdown(
-    f"### {selected_city} \n\n"
-    f"**Região Geográfica Imediata:** {region_name} ({total_region} municípios) \n\n"
-    f"**Código IBGE:** `{row['cod_ibge_7']}`"
+cod_ibge = str(int(row["cod_ibge_7"]))
+
+region_codes = (
+    df_panorama.loc[df_panorama["immediate_region"] == region_name, "cod_ibge_7"]
+    .dropna()
+    .astype(int)
+    .astype(str)
+    .tolist()
+)
+region_rule = (
+    ", ".join(f'path[id="{c}"]' for c in region_codes)
+    + " { fill: #FCA5A5 !important; }"
+    if region_codes
+    else ""
 )
 
+cod_ibge = str(int(row["cod_ibge_7"]))
+
+region_codes = (
+    df_panorama.loc[df_panorama["immediate_region"] == region_name, "cod_ibge_7"]
+    .dropna()
+    .astype(int)
+    .astype(str)
+    .tolist()
+)
+region_rule = (
+    ", ".join(f'path[id="{c}"]' for c in region_codes)
+    + " { fill: #FCA5A5 !important; }"
+    if region_codes
+    else ""
+)
+
+st.markdown(
+    f"### {selected_city}\n\n"
+    f"**Região Geográfica Imediata:** {region_name} ({total_region} municípios)\n\n"
+    f"**Código IBGE:** `{cod_ibge}`"
+)
+
+try:
+    mg_svg = load_mg_svg()
+    mg_bboxes = extract_mg_bboxes(mg_svg)
+
+    # Foca na Região Imediata mantendo os municípios vizinhos de MG visíveis ao redor
+    zoom_vb = compute_zoom_viewbox(
+        mg_bboxes,
+        target_codes=region_codes or [cod_ibge],
+        padding=0.45,
+        aspect_ratio=1.8,
+    )
+
+    css_mg = f"""
+        path {{
+            fill: #E5E7EB !important;
+            stroke: #FFFFFF !important;
+            stroke-width: 0.9px !important;
+            vector-effect: non-scaling-stroke;
+        }}
+        {region_rule}
+        path[id="{cod_ibge}"] {{
+            fill: #DC2626 !important;
+            stroke: #7F1D1D !important;
+            stroke-width: 1.8px !important;
+            vector-effect: non-scaling-stroke;
+        }}
+    """
+    render_zoomed_svg(mg_svg, css_mg, viewbox=zoom_vb, max_width=720)
+except requests.RequestException:
+    st.caption("Mapa de MG indisponível no momento.")
+
 st.divider()
+
+# ---------------------------------------------------------------------------
+# About
+# ---------------------------------------------------------------------------
+
+# st.markdown(
+#     dedent(
+#         """
+#         ## Sobre o Projeto
+
+#         Este painel foi desenvolvido na disciplina **PCO114 – Visualização de Informação** da Universidade Federal de Itajubá (UNIFEI), como parte da **Atividade 5 (Visualização Exploratória e Storytelling)**.
+
+#         * **Equipe:** Gustavo Renó Corrêa (2026100425), Julia Barcellos Paiva (2022010393), Rafael Renó Corrêa (2026100372) e Vítor Ramos de Carvalho (2026100336)
+#         * **Solução original:** [IBGE Cidades](https://cidades.ibge.gov.br/)
+
+#         ---
+
+#         ## Análise Crítica da Solução Original
+
+#         O portal IBGE Cidades atende gestores públicos que utilizam dados censitários e indicadores socioeconômicos para planejar e avaliar políticas públicas — recorte que, neste redesign, foi direcionado especificamente aos **gestores públicos municipais**.
+
+#         Visualmente, o painel original aplica bem princípios de Gestalt e hierarquia visual: proximidade e região comum organizam os indicadores à esquerda e separam o mapa à direita, a continuidade orienta as escalas de ranking, o contraste em laranja destaca a posição do município e a tipografia valoriza os números principais. Contudo, a análise de usabilidade e de tarefas revelou três oportunidades centrais de melhoria:
+
+#         1. **Foco intermunicipal pouco relevante:** o mapa estadual que compara todos os municípios ocupa espaço prioritário, mas traz pouco valor prático para decisões internas do gestor local.
+#         2. **Ausência de comparação histórica e atrito na navegação:** o painel não permite acompanhar a evolução dos indicadores em relação a anos anteriores — informação essencial para avaliar políticas públicas — e impõe atrito excessivo para alternar entre municípios.
+#         3. **Storytelling pouco explorado:** falta uma condução *Drill-Down* mais clara para levar o usuário de um panorama sintético ao detalhamento temático sob demanda.
+
+#         ---
+
+#         ## Decisões de Redesign
+
+#         Com base nesse diagnóstico, a nova versão preserva o caráter exploratório da ferramenta e reorganiza a experiência em torno das decisões do gestor municipal:
+
+#         * **Séries temporais no lugar do mapa:** o mapa comparativo foi substituído por gráficos de linha, barras agrupadas e pirâmide etária distribuídos em seis eixos temáticos (*População, Economia, Educação, Trabalho e Renda, Saúde e Meio Ambiente*), priorizando a trajetória histórica do próprio município.
+#         * **Interatividade sem atrito:** seletores fixos de **Estado** e **Município** no topo do painel permitem alternar rapidamente a localidade sem perder o contexto visual.
+#         * **Percepção visual e design limpo:** mantiveram-se os agrupamentos por proximidade e região comum em cartões e painéis. Os gráficos seguem o princípio de maximização da razão dados-tinta, eliminando grades desnecessárias e elementos redundantes para facilitar a leitura.
+
+#         ---
+
+#         ## Storytelling e Exploração de Dados
+
+#         A estrutura de storytelling adota a metodologia **Drill-Down** (*visão geral primeiro, detalhes sob demanda*). No topo, quatro cartões executivos (*População, PIB per Capita, Salário Médio* e *Escolarização*) mostram uma estatística principal sobre o tema. A partir desse panorama, o usuário escolhe livremente qual dimensão aprofundar nas abas temáticas, contando ainda com notas contextuais (como em *Educação* e *Saúde*) que esclarecem as métricas e orientam a investigação sem restringi-la a uma narrativa única.
+#         """
+#     )
+# )
 
 # ---------------------------------------------------------------------------
 # Menu principal com abas expansíveis (accordion)
