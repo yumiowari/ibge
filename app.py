@@ -451,51 +451,6 @@ except requests.RequestException:
 st.divider()
 
 # ---------------------------------------------------------------------------
-# About
-# ---------------------------------------------------------------------------
-
-# st.markdown(
-#     dedent(
-#         """
-#         ## Sobre o Projeto
-
-#         Este painel foi desenvolvido na disciplina **PCO114 – Visualização de Informação** da Universidade Federal de Itajubá (UNIFEI), como parte da **Atividade 5 (Visualização Exploratória e Storytelling)**.
-
-#         * **Equipe:** Gustavo Renó Corrêa (2026100425), Julia Barcellos Paiva (2022010393), Rafael Renó Corrêa (2026100372) e Vítor Ramos de Carvalho (2026100336)
-#         * **Solução original:** [IBGE Cidades](https://cidades.ibge.gov.br/)
-
-#         ---
-
-#         ## Análise Crítica da Solução Original
-
-#         O portal IBGE Cidades atende gestores públicos que utilizam dados censitários e indicadores socioeconômicos para planejar e avaliar políticas públicas — recorte que, neste redesign, foi direcionado especificamente aos **gestores públicos municipais**.
-
-#         Visualmente, o painel original aplica bem princípios de Gestalt e hierarquia visual: proximidade e região comum organizam os indicadores à esquerda e separam o mapa à direita, a continuidade orienta as escalas de ranking, o contraste em laranja destaca a posição do município e a tipografia valoriza os números principais. Contudo, a análise de usabilidade e de tarefas revelou três oportunidades centrais de melhoria:
-
-#         1. **Foco intermunicipal pouco relevante:** o mapa estadual que compara todos os municípios ocupa espaço prioritário, mas traz pouco valor prático para decisões internas do gestor local.
-#         2. **Ausência de comparação histórica e atrito na navegação:** o painel não permite acompanhar a evolução dos indicadores em relação a anos anteriores — informação essencial para avaliar políticas públicas — e impõe atrito excessivo para alternar entre municípios.
-#         3. **Storytelling pouco explorado:** falta uma condução *Drill-Down* mais clara para levar o usuário de um panorama sintético ao detalhamento temático sob demanda.
-
-#         ---
-
-#         ## Decisões de Redesign
-
-#         Com base nesse diagnóstico, a nova versão preserva o caráter exploratório da ferramenta e reorganiza a experiência em torno das decisões do gestor municipal:
-
-#         * **Séries temporais no lugar do mapa:** o mapa comparativo foi substituído por gráficos de linha, barras agrupadas e pirâmide etária distribuídos em seis eixos temáticos (*População, Economia, Educação, Trabalho e Renda, Saúde e Meio Ambiente*), priorizando a trajetória histórica do próprio município.
-#         * **Interatividade sem atrito:** seletores fixos de **Estado** e **Município** no topo do painel permitem alternar rapidamente a localidade sem perder o contexto visual.
-#         * **Percepção visual e design limpo:** mantiveram-se os agrupamentos por proximidade e região comum em cartões e painéis. Os gráficos seguem o princípio de maximização da razão dados-tinta, eliminando grades desnecessárias e elementos redundantes para facilitar a leitura.
-
-#         ---
-
-#         ## Storytelling e Exploração de Dados
-
-#         A estrutura de storytelling adota a metodologia **Drill-Down** (*visão geral primeiro, detalhes sob demanda*). No topo, quatro cartões executivos (*População, PIB per Capita, Salário Médio* e *Escolarização*) mostram uma estatística principal sobre o tema. A partir desse panorama, o usuário escolhe livremente qual dimensão aprofundar nas abas temáticas, contando ainda com notas contextuais (como em *Educação* e *Saúde*) que esclarecem as métricas e orientam a investigação sem restringi-la a uma narrativa única.
-#         """
-#     )
-# )
-
-# ---------------------------------------------------------------------------
 # Menu principal com abas expansíveis (accordion)
 # ---------------------------------------------------------------------------
 
@@ -1086,3 +1041,47 @@ with st.expander(educacao_header, expanded=False, icon=":material/school:"):
 
                 st.plotly_chart(fig_edu, use_container_width=True)
                 st.caption("Cada ponto é um município; os indicadores não acompanham uma mesma turma.")
+
+# ---------------------------------------------------------------------------
+# About
+# ---------------------------------------------------------------------------
+
+with st.expander("Sobre o Projeto", expanded=False):
+    st.markdown(
+        dedent(
+            """
+            Este painel foi desenvolvido na disciplina **PCO114 – Visualização de Informação** da Universidade Federal de Itajubá (UNIFEI), como parte da **Atividade 5 (Visualização Exploratória e Storytelling)**.
+
+            * **Equipe:** Gustavo Renó Corrêa (2026100425), Julia Barcellos Paiva (2022010393), Rafael Renó Corrêa (2026100372) e Vítor Ramos de Carvalho (2026100336)
+            * **Solução original:** [IBGE Cidades](https://cidades.ibge.gov.br/)
+
+            ---
+
+            ### Análise Crítica da Solução Original
+
+            O portal IBGE Cidades atende gestores públicos que utilizam dados censitários e indicadores socioeconômicos para planejar e avaliar políticas públicas — recorte que, neste redesign, foi direcionado especificamente aos **gestores públicos municipais**.
+
+            Visualmente, o painel original aplica bem princípios de Gestalt e hierarquia visual: proximidade e região comum organizam os indicadores à esquerda e separam o mapa à direita, a continuidade orienta as escalas de ranking, o contraste em laranja destaca a posição do município e a tipografia valoriza os números principais. Contudo, a análise de usabilidade e de tarefas revelou três oportunidades centrais de melhoria:
+
+            1. **Foco intermunicipal pouco relevante:** o mapa estadual que compara todos os municípios ocupa espaço prioritário, mas traz pouco valor prático para decisões internas do gestor local.
+            2. **Ausência de comparação histórica e atrito na navegação:** o painel não permite acompanhar a evolução dos indicadores em relação a anos anteriores — informação essencial para avaliar políticas públicas — e impõe atrito excessivo para alternar entre municípios.
+            3. **Storytelling pouco explorado:** falta uma condução *Drill-Down* mais clara para levar o usuário de um panorama sintético ao detalhamento temático sob demanda.
+
+            ---
+
+            ### Decisões de Redesign
+
+            Com base nesse diagnóstico, a nova versão preserva o caráter exploratório da ferramenta e reorganiza a experiência em torno das decisões do gestor municipal:
+
+            * **Séries temporais no lugar do mapa:** o mapa comparativo foi substituído por gráficos de linha, barras agrupadas e pirâmide etária distribuídos em seis eixos temáticos (*População, Economia, Educação, Trabalho e Renda, Saúde e Meio Ambiente*), priorizando a trajetória histórica do próprio município.
+            * **Interatividade sem atrito:** seletores fixos de **Estado** e **Município** no topo do painel permitem alternar rapidamente a localidade sem perder o contexto visual.
+            * **Percepção visual e design limpo:** mantiveram-se os agrupamentos por proximidade e região comum em cartões e painéis. Os gráficos seguem o princípio de maximização da razão dados-tinta, eliminando grades desnecessárias e elementos redundantes para facilitar a leitura.
+
+            ---
+
+            ### Storytelling e Exploração de Dados
+
+            A estrutura de storytelling adota a metodologia **Drill-Down** (*visão geral primeiro, detalhes sob demanda*). No topo, quatro cartões executivos (*População, PIB per Capita, Salário Médio* e *Escolarização*) mostram uma estatística principal sobre o tema. A partir desse panorama, o usuário escolhe livremente qual dimensão aprofundar nas abas temáticas, contando ainda com notas contextuais (como em *Educação* e *Saúde*) que esclarecem as métricas e orientam a investigação sem restringi-la a uma narrativa única.
+            """
+        )
+    )
