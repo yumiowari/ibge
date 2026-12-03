@@ -1,9 +1,14 @@
 import base64
+import json
 import math
 import re
 import xml.etree.ElementTree as ET
+
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
+
+from theme import COLORS
 
 Matrix = tuple[float, float, float, float, float, float]
 IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
@@ -207,7 +212,7 @@ def compute_zoom_viewbox(
     padding: float = 0.45,
     aspect_ratio: float = 1.8,
 ) -> tuple[float, float, float, float] | None:
-    """Define o viewBox com zoom na região alvo preservando municípios vizinhos."""
+    """Define o viewBox inicial na região alvo preservando municípios vizinhos."""
     boxes = [bboxes[c] for c in target_codes if c in bboxes]
     if not boxes:
         return None
@@ -239,37 +244,179 @@ def render_zoomed_svg(
     css: str,
     viewbox: tuple[float, float, float, float] | None = None,
     max_width: int = 720,
+    instance_key: str = "mg_map",
 ) -> None:
-    """Aplica viewBox de zoom + CSS e renderiza o mapa em moldura isolada."""
+    """Renderiza o SVG com zoom via scroll e pan via clicar-e-arrastar no viewBox."""
     style_tag = f"<style>{css}</style>"
 
     def _rewrite_open_tag(match: re.Match) -> str:
         tag = match.group(1)
+        tag = re.sub(
+            r"""\s+(?:viewBox|width|height|preserveAspectRatio|id)=(?:"[^"]*"|'[^']*')""",
+            "",
+            tag,
+            flags=re.IGNORECASE,
+        )
+        extra_vb = ""
         if viewbox is not None:
             vx, vy, vw, vh = viewbox
-            render_w = 900
-            render_h = max(1, round(render_w * (vh / vw)))
-            tag = re.sub(
-                r"""\s+(?:viewBox|width|height|preserveAspectRatio)=(?:"[^"]*"|'[^']*')""",
-                "",
-                tag,
-                flags=re.IGNORECASE,
-            )
-            tag = tag[:-1] + (
-                f' viewBox="{vx:.6f} {vy:.6f} {vw:.6f} {vh:.6f}"'
-                f' width="{render_w}" height="{render_h}"'
-                f' preserveAspectRatio="xMidYMid meet">'
-            )
-        return tag
+            extra_vb = f' viewBox="{vx:.6f} {vy:.6f} {vw:.6f} {vh:.6f}"'
+        return (
+            tag[:-1]
+            + f' id="{instance_key}-svg"{extra_vb}'
+            + ' preserveAspectRatio="xMidYMid meet">'
+        )
 
     styled_svg = re.sub(r"(<svg\b[^>]*>)", _rewrite_open_tag, svg, count=1)
     styled_svg = re.sub(r"</svg>\s*$", f"{style_tag}</svg>", styled_svg, count=1)
-    b64 = base64.b64encode(styled_svg.encode("utf-8")).decode("utf-8")
 
-    st.markdown(
-        f'<img src="data:image/svg+xml;base64,{b64}" '
-        f'style="width: 100%; max-width: {max_width}px; height: auto; display: block; '
-        f'margin: 14px 0 4px 0; border-radius: 10px; border: 1px solid #E5E7EB; '
-        f'background: #F8FAFC;" />',
-        unsafe_allow_html=True,
-    )
+    initial_vb_json = json.dumps(list(viewbox) if viewbox is not None else None)
+    aspect = (viewbox[2] / viewbox[3]) if (viewbox and viewbox[3] > 0) else 1.8
+    frame_height = max(220, round(max_width / aspect)) + 6
+
+    html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <style>
+        * {{ box-sizing: border-box; }}
+        html, body {{
+          margin: 0;
+          padding: 0;
+          background: transparent;
+          overflow: hidden;
+        }}
+        #{instance_key}-frame {{
+          position: relative;
+          width: 100%;
+          max-width: {max_width}px;
+          aspect-ratio: {aspect:.6f};
+          margin: 14px 0 4px 0;
+          border-radius: 10px;
+          border: 1px solid {COLORS["grid"]};
+          background: {COLORS["surface_soft"]};
+          overflow: hidden;
+          cursor: grab;
+          user-select: none;
+          touch-action: none;
+        }}
+        #{instance_key}-frame.dragging {{
+          cursor: grabbing;
+        }}
+        #{instance_key}-svg {{
+          width: 100%;
+          height: 100%;
+          display: block;
+        }}
+      </style>
+    </head>
+    <body>
+      <div id="{instance_key}-frame">
+        {styled_svg}
+      </div>
+      <script>
+        (function() {{
+          const frame = document.getElementById({json.dumps(instance_key + "-frame")});
+          const svg = document.getElementById({json.dumps(instance_key + "-svg")});
+          if (!frame || !svg) return;
+
+          let initVb = {initial_vb_json};
+          if (!initVb) {{
+            const attr = svg.getAttribute("viewBox");
+            if (attr) {{
+              initVb = attr.trim().split(/[\\s,]+/).map(Number);
+            }} else {{
+              const box = svg.getBBox();
+              initVb = [box.x, box.y, box.width || 100, box.height || 100];
+            }}
+          }}
+
+          let vx = initVb[0], vy = initVb[1], vw = initVb[2], vh = initVb[3];
+          const baseVw = vw, baseVh = vh;
+          const minScale = 0.25;
+          const maxScale = 8.0;
+
+          function applyViewBox() {{
+            svg.setAttribute("viewBox", `${{vx.toFixed(6)}} ${{vy.toFixed(6)}} ${{vw.toFixed(6)}} ${{vh.toFixed(6)}}`);
+          }}
+
+          applyViewBox();
+
+          frame.addEventListener("wheel", function(e) {{
+            e.preventDefault();
+            const rect = frame.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            const rx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+            const ry = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+
+            const factor = e.deltaY < 0 ? 0.85 : 1 / 0.85;
+            const currentScale = baseVw / vw;
+            const nextScale = Math.min(maxScale, Math.max(minScale, currentScale * factor));
+            const actualFactor = currentScale / nextScale;
+
+            const focusX = vx + rx * vw;
+            const focusY = vy + ry * vh;
+
+            vw = vw * actualFactor;
+            vh = vh * actualFactor;
+            vx = focusX - rx * vw;
+            vy = focusY - ry * vh;
+
+            applyViewBox();
+          }}, {{ passive: false }});
+
+          let dragging = false;
+          let lastX = 0;
+          let lastY = 0;
+
+          frame.addEventListener("pointerdown", function(e) {{
+            if (e.button !== 0) return;
+            dragging = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            frame.classList.add("dragging");
+            frame.setPointerCapture(e.pointerId);
+          }});
+
+          frame.addEventListener("pointermove", function(e) {{
+            if (!dragging) return;
+            const rect = frame.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            const dxPx = e.clientX - lastX;
+            const dyPx = e.clientY - lastY;
+            lastX = e.clientX;
+            lastY = e.clientY;
+
+            vx -= (dxPx / rect.width) * vw;
+            vy -= (dyPx / rect.height) * vh;
+            applyViewBox();
+          }});
+
+          function endDrag(e) {{
+            if (!dragging) return;
+            dragging = false;
+            frame.classList.remove("dragging");
+            if (e && frame.hasPointerCapture(e.pointerId)) {{
+              frame.releasePointerCapture(e.pointerId);
+            }}
+          }}
+
+          frame.addEventListener("pointerup", endDrag);
+          frame.addEventListener("pointercancel", endDrag);
+
+          frame.addEventListener("dblclick", function() {{
+            vx = initVb[0];
+            vy = initVb[1];
+            vw = initVb[2];
+            vh = initVb[3];
+            applyViewBox();
+          }});
+        }})();
+      </script>
+    </body>
+    </html>
+    """
+    components.html(html, height=frame_height, scrolling=False)

@@ -8,6 +8,8 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 
+from theme import COLORS, PLOTLY_CONFIG, configure_plotly_theme
+
 
 def ler_indicador(nome_arquivo, nome_coluna, pasta):
     tabela = pd.read_csv(
@@ -102,7 +104,7 @@ def grafico_comparacao_ideb(
                 y=labels_cidades,
                 x=vals_ini,
                 orientation="h",
-                marker_color="#2563EB",
+                marker_color=COLORS["primary"],
                 text=text_ini,
                 textposition="outside",
                 cliponaxis=False,
@@ -115,7 +117,7 @@ def grafico_comparacao_ideb(
                 y=labels_cidades,
                 x=vals_fin,
                 orientation="h",
-                marker_color="#F59E0B",
+                marker_color=COLORS["secondary"],
                 text=text_fin,
                 textposition="outside",
                 cliponaxis=False,
@@ -134,27 +136,20 @@ def grafico_comparacao_ideb(
                     yref="y",
                     y0=destaque_idx - 0.48,
                     y1=destaque_idx + 0.48,
-                    fillcolor="rgba(239, 68, 68, 0.08)",
+                    fillcolor=COLORS["highlight_bg"],
                     line_width=0,
                     layer="below",
                 )
             )
 
         fig.update_layout(
-            title=dict(text=chart_title, font=dict(size=16)),
-            template="plotly_white",
+            title=chart_title,
             barmode="group",
             bargap=0.22,
             bargroupgap=0.08,
             hovermode="y unified",
-            separators=",.",
             shapes=shapes,
-            xaxis=dict(
-                title="IDEB",
-                range=[0, 10.8],
-                dtick=2,
-                gridcolor="rgba(0,0,0,0.08)",
-            ),
+            xaxis=dict(title="IDEB", range=[0, 10.8], dtick=2),
             yaxis=dict(
                 title="",
                 type="category",
@@ -162,14 +157,6 @@ def grafico_comparacao_ideb(
                 categoryarray=labels_cidades,
                 autorange="reversed",
                 automargin=True,
-            ),
-            legend=dict(
-                orientation="h",
-                yanchor="bottom",
-                y=1.02,
-                xanchor="right",
-                x=1,
-                title_text="",
             ),
             margin=dict(l=20, r=35, t=80, b=45),
             height=max(460, len(cidades) * 38 + 120),
@@ -180,7 +167,7 @@ def grafico_comparacao_ideb(
                 name="Anos iniciais",
                 x=labels_cidades,
                 y=vals_ini,
-                marker_color="#2563EB",
+                marker_color=COLORS["primary"],
                 text=text_ini,
                 textposition="outside",
                 cliponaxis=False,
@@ -192,7 +179,7 @@ def grafico_comparacao_ideb(
                 name="Anos finais",
                 x=labels_cidades,
                 y=vals_fin,
-                marker_color="#F59E0B",
+                marker_color=COLORS["secondary"],
                 text=text_fin,
                 textposition="outside",
                 cliponaxis=False,
@@ -211,18 +198,16 @@ def grafico_comparacao_ideb(
                     yref="paper",
                     y0=0,
                     y1=1,
-                    fillcolor="rgba(239, 68, 68, 0.08)",
+                    fillcolor=COLORS["highlight_bg"],
                     line_width=0,
                     layer="below",
                 )
             )
 
         fig.update_layout(
-            title=dict(text=chart_title, font=dict(size=16)),
-            template="plotly_white",
+            title=chart_title,
             barmode="group",
             hovermode="x unified",
-            separators=",.",
             shapes=shapes,
             xaxis=dict(
                 title="Município",
@@ -230,25 +215,13 @@ def grafico_comparacao_ideb(
                 categoryorder="array",
                 categoryarray=labels_cidades,
             ),
-            yaxis=dict(
-                title="IDEB",
-                range=[0, 10.8],
-                dtick=2,
-                gridcolor="rgba(0,0,0,0.08)",
-            ),
-            legend=dict(
-                orientation="h",
-                yanchor="bottom",
-                y=1.02,
-                xanchor="right",
-                x=1,
-                title_text="",
-            ),
+            yaxis=dict(title="IDEB", range=[0, 10.8], dtick=2),
             margin=dict(l=60, r=20, t=80, b=40),
             height=460,
         )
 
     return fig
+
 
 def grafico_ranking_escolarizacao(
     dados: pd.DataFrame,
@@ -264,7 +237,6 @@ def grafico_ranking_escolarizacao(
     if base_ranking.empty:
         return None
 
-    # Posição oficial em MG (1º = maior taxa) e posição no critério escolhido
     base_ranking["rank_mg"] = (
         base_ranking["escolarizacao"]
         .rank(method="min", ascending=False)
@@ -276,12 +248,7 @@ def grafico_ranking_escolarizacao(
         .astype(int)
     )
 
-    # Inclui todos os municípios empatados na posição limite
     ranking = base_ranking.loc[base_ranking["posicao"] <= quantidade].copy()
-
-    # No Plotly horizontal, o último item do eixo Y aparece no topo:
-    # maiores=True  -> maior valor no topo; empates em A–Z de cima para baixo
-    # maiores=False -> menor valor no topo; empates em A–Z de cima para baixo
     ranking = ranking.sort_values(
         by=["escolarizacao", "municipio"],
         ascending=[maiores, False],
@@ -297,7 +264,7 @@ def grafico_ranking_escolarizacao(
     x_values = ranking["escolarizacao"].tolist()
     bar_texts = [f"{v:.2f}%".replace(".", ",") for v in x_values]
     bar_colors = [
-        "#EF4444" if (destaque_key and key == destaque_key) else "#0891B2"
+        COLORS["highlight"] if (destaque_key and key == destaque_key) else COLORS["tertiary"]
         for key in ranking["_city_key"]
     ]
     customdata = list(
@@ -342,7 +309,6 @@ def grafico_ranking_escolarizacao(
         )
     )
 
-    # Se o município selecionado estiver fora do recorte, adiciona linha vertical de referência
     if destaque_key and destaque_key not in set(ranking["_city_key"]):
         base_destaque = base_ranking.loc[
             base_ranking["municipio"].str.strip().str.lower() == destaque_key
@@ -354,27 +320,24 @@ def grafico_ranking_escolarizacao(
             fig.add_vline(
                 x=val_ref,
                 line_dash="dash",
-                line_color="#EF4444",
+                line_color=COLORS["highlight"],
                 line_width=1.8,
                 annotation_text=f"{row['municipio']}: {val_fmt} ({int(row['rank_mg'])}º em MG)",
                 annotation_position="top",
-                annotation_font=dict(color="#EF4444", size=11),
+                annotation_font=dict(color=COLORS["highlight"], size=11),
             )
 
     max_x = max(100.0, float(ranking["escolarizacao"].max()))
     chart_height = max(440, len(ranking) * 28 + 120)
 
     fig.update_layout(
-        title=dict(text=titulo, font=dict(size=16)),
-        template="plotly_white",
-        separators=",.",
+        title=titulo,
         showlegend=False,
         xaxis=dict(
             title="Escolarização de 6 a 14 anos (%)",
             range=[0, max_x * 1.12],
             dtick=20,
             ticksuffix="%",
-            gridcolor="rgba(0,0,0,0.08)",
         ),
         yaxis=dict(
             title="",
@@ -393,7 +356,7 @@ def grafico_dispersao_ideb(
     dados: pd.DataFrame,
     municipio_destaque: str | None = None,
 ) -> go.Figure | None:
-    """Retorna dispersão dos IDEBs com medianas estaduais e destaque opcional do município."""
+    """Retorna dispersão dos IDEBs com autoscale, medianas estaduais e destaque opcional."""
     base_dispersao = dados.dropna(subset=["ideb_iniciais", "ideb_finais"]).copy()
     if base_dispersao.empty:
         return None
@@ -409,7 +372,7 @@ def grafico_dispersao_ideb(
             mode="markers",
             name="Municípios de MG",
             text=base_dispersao["municipio"],
-            marker=dict(size=7, color="#7C3AED", opacity=0.55),
+            marker=dict(size=7, color=COLORS["accent"], opacity=0.55),
             hovertemplate=(
                 "<b>%{text}</b><br>"
                 "IDEB — anos iniciais: %{x:,.1f}<br>"
@@ -421,18 +384,18 @@ def grafico_dispersao_ideb(
     fig.add_vline(
         x=med_ini,
         line_dash="dot",
-        line_color="#94A3B8",
+        line_color=COLORS["reference"],
         annotation_text=f"Mediana MG: {med_ini:.1f}".replace(".", ","),
         annotation_position="top right",
-        annotation_font=dict(size=11, color="#64748B"),
+        annotation_font=dict(size=11, color=COLORS["neutral"]),
     )
     fig.add_hline(
         y=med_fin,
         line_dash="dot",
-        line_color="#94A3B8",
+        line_color=COLORS["reference"],
         annotation_text=f"Mediana MG: {med_fin:.1f}".replace(".", ","),
         annotation_position="bottom right",
-        annotation_font=dict(size=11, color="#64748B"),
+        annotation_font=dict(size=11, color=COLORS["neutral"]),
     )
 
     if municipio_destaque:
@@ -449,10 +412,11 @@ def grafico_dispersao_ideb(
                     name=city_disp["municipio"].iloc[0],
                     text=city_disp["municipio"],
                     textposition="top center",
-                    textfont=dict(color="#EF4444", size=12),
+                    cliponaxis=False,
+                    textfont=dict(color=COLORS["highlight"], size=12),
                     marker=dict(
                         size=13,
-                        color="#EF4444",
+                        color=COLORS["highlight"],
                         line=dict(width=2, color="white"),
                     ),
                     hovertemplate=(
@@ -464,31 +428,9 @@ def grafico_dispersao_ideb(
             )
 
     fig.update_layout(
-        title=dict(
-            text="Relação entre IDEB dos Anos Iniciais e Finais — MG",
-            font=dict(size=16),
-        ),
-        template="plotly_white",
-        separators=",.",
-        xaxis=dict(
-            title="IDEB — anos iniciais",
-            range=[0, 10.3],
-            dtick=2,
-            gridcolor="rgba(0,0,0,0.08)",
-        ),
-        yaxis=dict(
-            title="IDEB — anos finais",
-            range=[0, 10.3],
-            dtick=2,
-            gridcolor="rgba(0,0,0,0.08)",
-        ),
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=1.02,
-            xanchor="right",
-            x=1,
-        ),
+        title="Relação entre IDEB dos Anos Iniciais e Finais — MG",
+        xaxis=dict(title="IDEB — anos iniciais", autorange=True),
+        yaxis=dict(title="IDEB — anos finais", autorange=True),
         margin=dict(l=60, r=20, t=80, b=45),
         height=500,
     )
@@ -501,6 +443,8 @@ def main():
     import streamlit as st
 
     st.set_page_config(page_title="Educação municipal — MG", layout="wide")
+    configure_plotly_theme()
+
     st.title("Educação nos municípios de Minas Gerais")
     st.caption("Fonte: IBGE Cidades. Confirme os anos em Notas & Fontes; os CSVs não informam os períodos.")
     try:
@@ -520,23 +464,26 @@ def main():
     )
     fig_comp = grafico_comparacao_ideb(dados, municipios)
     if fig_comp is not None:
-        st.plotly_chart(fig_comp, width="stretch", config={"displaylogo": False})
+        st.plotly_chart(fig_comp, width="stretch", theme=None, config=PLOTLY_CONFIG)
     else:
         st.info("Selecione pelo menos um município com dados de IDEB.")
 
     st.subheader("Ranking de escolarização")
     max_slider = min(50, int(dados["escolarizacao"].notna().sum()))
     quantidade = st.slider("Quantidade de municípios", 1, max_slider, min(20, max_slider))
-    maiores = st.radio("Exibir", ["Maiores taxas", "Menores taxas"]) == "Maiores taxas"
+    maiores = (
+        st.radio("Exibir", ["Menores taxas", "Maiores taxas"], index=0)
+        == "Maiores taxas"
+    )
     fig_rank = grafico_ranking_escolarizacao(dados, quantidade, maiores)
     if fig_rank is not None:
-        st.plotly_chart(fig_rank, width="stretch", config={"displaylogo": False})
+        st.plotly_chart(fig_rank, width="stretch", theme=None, config=PLOTLY_CONFIG)
     st.caption("Empates na posição limite são incluídos automaticamente com a mesma colocação.")
 
     st.subheader("Relação entre os IDEBs")
     fig_disp = grafico_dispersao_ideb(dados)
     if fig_disp is not None:
-        st.plotly_chart(fig_disp, width="stretch", config={"displaylogo": False})
+        st.plotly_chart(fig_disp, width="stretch", theme=None, config=PLOTLY_CONFIG)
     st.caption("Cada ponto é um município; os indicadores não acompanham uma mesma turma.")
 
     with st.expander("Dados e valores ausentes"):

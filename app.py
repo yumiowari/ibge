@@ -15,6 +15,28 @@ from population import Population
 
 from utils import compute_zoom_viewbox, load_mg_svg, extract_mg_bboxes, render_zoomed_svg
 
+from theme import PLOTLY_CONFIG, apply_app_theme, configure_plotly_theme, build_map_css
+
+configure_plotly_theme()
+
+
+def render_chart(fig, filename: str, recolor: bool = False) -> None:
+    """Padroniza o tema e renderiza gráficos Plotly no Streamlit."""
+    styled_fig = apply_app_theme(fig, recolor=recolor)
+    st.plotly_chart(
+        styled_fig,
+        width="stretch",
+        theme=None,
+        config={
+            **PLOTLY_CONFIG,
+            "toImageButtonOptions": {
+                "format": "png",
+                "filename": filename,
+                "scale": 2,
+            },
+        },
+    )
+
 # ---------------------------------------------------------------------------
 # Configuração da página (layout centralizado)
 # ---------------------------------------------------------------------------
@@ -314,7 +336,7 @@ df_edu = load_education_data()
 
 st.header("Panorama Municipal")
 st.subheader("Um Recorte de Minas Gerais")
-st.caption("Dados oficiais do IBGE [:material/open_in_new:](https://cidades.ibge.gov.br/brasil/mg/itajuba/panorama).")
+st.caption("Dados oficiais do IBGE [:material/open_in_new:](https://cidades.ibge.gov.br/brasil/mg/itajuba/panorama)")
 
 municipalities = sorted(df_panorama["municipality"].dropna().unique().tolist())
 default_index = municipalities.index("Itajubá") if "Itajubá" in municipalities else 0
@@ -363,28 +385,6 @@ region_codes = (
     .astype(str)
     .tolist()
 )
-region_rule = (
-    ", ".join(f'path[id="{c}"]' for c in region_codes)
-    + " { fill: #FCA5A5 !important; }"
-    if region_codes
-    else ""
-)
-
-cod_ibge = str(int(row["cod_ibge_7"]))
-
-region_codes = (
-    df_panorama.loc[df_panorama["immediate_region"] == region_name, "cod_ibge_7"]
-    .dropna()
-    .astype(int)
-    .astype(str)
-    .tolist()
-)
-region_rule = (
-    ", ".join(f'path[id="{c}"]' for c in region_codes)
-    + " { fill: #FCA5A5 !important; }"
-    if region_codes
-    else ""
-)
 
 st.markdown(
     f"### {selected_city}\n\n"
@@ -404,22 +404,17 @@ try:
         aspect_ratio=1.8,
     )
 
-    css_mg = f"""
-        path {{
-            fill: #E5E7EB !important;
-            stroke: #FFFFFF !important;
-            stroke-width: 0.9px !important;
-            vector-effect: non-scaling-stroke;
-        }}
-        {region_rule}
-        path[id="{cod_ibge}"] {{
-            fill: #DC2626 !important;
-            stroke: #7F1D1D !important;
-            stroke-width: 1.8px !important;
-            vector-effect: non-scaling-stroke;
-        }}
-    """
-    render_zoomed_svg(mg_svg, css_mg, viewbox=zoom_vb, max_width=720)
+    css_mg = build_map_css(
+        selected_code=cod_ibge,
+        region_codes=region_codes,
+    )
+    render_zoomed_svg(
+        mg_svg,
+        css_mg,
+        viewbox=zoom_vb,
+        max_width=720,
+        instance_key=f"mg_map_{cod_ibge}",
+    )
 except requests.RequestException:
     st.caption("Mapa de MG indisponível no momento.")
 
@@ -526,18 +521,7 @@ with st.expander(populacao_header, expanded=False, icon=":material/groups:"):
         file_name = f"piramide_etaria_{selected_city}"
 
     if fig is not None:
-        st.plotly_chart(
-            fig,
-            width="stretch",
-            config={
-                "displaylogo": False,
-                "toImageButtonOptions": {
-                    "format": "png",
-                    "filename": file_name,
-                    "scale": 2,
-                },
-            },
-        )
+        render_chart(fig, filename=file_name, recolor=True)
     else:
         st.info(f"Gráfico indisponível para {selected_city}.")
 
@@ -651,17 +635,10 @@ with st.expander(economia_header, expanded=False, icon=":material/payments:"):
     )
 
     if fig_pib is not None:
-        st.plotly_chart(
+        render_chart(
             fig_pib,
-            width="stretch",
-            config={
-                "displaylogo": False,
-                "toImageButtonOptions": {
-                    "format": "png",
-                    "filename": f"pib_per_capita_{selected_city}_{year}",
-                    "scale": 2,
-                },
-            },
+            filename=f"pib_per_capita_{selected_city}_{year}",
+            recolor=True,
         )
     else:
         st.info(
@@ -761,18 +738,7 @@ with st.expander(saude_header, expanded=False, icon=":material/health_and_safety
         health_file_name = f"estabelecimentos_sus_{selected_city}_{year}"
 
     if health_fig is not None:
-        st.plotly_chart(
-            health_fig,
-            width="stretch",
-            config={
-                "displaylogo": False,
-                "toImageButtonOptions": {
-                    "format": "png",
-                    "filename": health_file_name,
-                    "scale": 2,
-                },
-            },
-        )
+        render_chart(health_fig, filename=health_file_name, recolor=True)
     else:
         st.info(f"Gráfico de {health_plot_type.lower()} indisponível para {selected_city}.")
 
@@ -914,18 +880,7 @@ with st.expander(educacao_header, expanded=False, icon=":material/school:"):
             )
 
             if fig_edu is not None:
-                st.plotly_chart(
-                    fig_edu,
-                    width="stretch",
-                    config={
-                        "displaylogo": False,
-                        "toImageButtonOptions": {
-                            "format": "png",
-                            "filename": f"comparacao_ideb_{selected_city}",
-                            "scale": 2,
-                        },
-                    },
-                )
+                render_chart(fig_edu, filename=f"comparacao_ideb_{selected_city}")
             else:
                 st.info("Dados de IDEB indisponíveis para os municípios desta região imediata.")
 
@@ -966,17 +921,9 @@ with st.expander(educacao_header, expanded=False, icon=":material/school:"):
                 )
                 if fig_edu is not None:
                     ordem_slug = "maiores" if maiores else "menores"
-                    st.plotly_chart(
+                    render_chart(
                         fig_edu,
-                        width="stretch",
-                        config={
-                            "displaylogo": False,
-                            "toImageButtonOptions": {
-                                "format": "png",
-                                "filename": f"ranking_escolarizacao_{ordem_slug}_{selected_city}",
-                                "scale": 2,
-                            },
-                        },
+                        filename=f"ranking_escolarizacao_{ordem_slug}_{selected_city}",
                     )
                     st.caption(
                         "Empates na posição limite são incluídos automaticamente com a mesma colocação."
@@ -990,18 +937,7 @@ with st.expander(educacao_header, expanded=False, icon=":material/school:"):
                 municipio_destaque=selected_city,
             )
             if fig_edu is not None:
-                st.plotly_chart(
-                    fig_edu,
-                    width="stretch",
-                    config={
-                        "displaylogo": False,
-                        "toImageButtonOptions": {
-                            "format": "png",
-                            "filename": f"dispersao_ideb_{selected_city}",
-                            "scale": 2,
-                        },
-                    },
-                )
+                render_chart(fig_edu, filename=f"dispersao_ideb_{selected_city}")
                 st.caption(
                     "Cada ponto é um município; as linhas pontilhadas indicam a mediana de MG "
                     "e os indicadores não acompanham uma mesma turma."
