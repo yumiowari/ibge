@@ -1,0 +1,854 @@
+"Local", "IDEB – Anos finais do ensino fundamental (Rede pública)"
+"Arceburgo", 4.8
+"Capitólio", 5.5
+"Curral de Dentro", 5.1
+"Conceição das Pedras", 6.0
+"Romaria", 5.5
+"Bom Jesus do Galho", 5.8
+"Mamonas", 5.0
+"Berilo", 5.9
+"Guaranésia", 5.0
+"Carrancas", 5.2
+"Nova Belém", 5.2
+"Pedra do Anta", 5.4
+"Coronel Fabriciano", 5.5
+"Santa Maria do Suaçuí", 5.2
+"Tapiraí", 5.6
+"Luz", 5.0
+"Descoberto", 5.8
+"Congonhas do Norte", 4.7
+"Planura", 4.2
+"São Geraldo da Piedade", 5.7
+"Mirabela", 4.7
+"São Geraldo do Baixio", 4.9
+"Piedade do Rio Grande", 5.5
+"Santo Antônio do Jacinto", 4.5
+"Abaeté", 5.7
+"Presidente Olegário", 5.9
+"São José do Goiabal", 5.1
+"Dom Joaquim", 5.0
+"Ponte Nova", 5.0
+"São Gotardo", 5.3
+"Carangola", 4.8
+"Inhapim", 5.6
+"Rosário da Limeira", 5.4
+"Baldim", 5.7
+"Monte Azul", 5.0
+"Passabém", 5.5
+"Espírito Santo do Dourado", 5.2
+"Lagoa Formosa", 6.0
+"Ibiaí", 5.4
+"Chácara", 5.3
+"Tumiritinga", 5.2
+"Belmiro Braga", 5.2
+"Santa Rita de Jacutinga", 4.8
+"Ibiracatu", 5.9
+"Lagoa Grande", 5.3
+"Dores de Guanhães", 5.7
+"Além Paraíba", 4.9
+"Ponto Chique", 4.5
+"Felixlândia", 4.9
+"Unaí", 5.1
+"Itambacuri", 5.0
+"Andrelândia", 4.7
+"Candeias", 5.7
+"Ouro Verde de Minas", 4.7
+"João Monlevade", 5.6
+"Ribeirão Vermelho", 5.7
+"São Sebastião do Paraíso", 5.8
+"Heliodora", 5.4
+"Santa Luzia", 4.7
+"Soledade de Minas", 5.9
+"Astolfo Dutra", 5.2
+"Ponto dos Volantes", 4.7
+"Serra Azul de Minas", 4.4
+"Buenópolis", 5.1
+"Patos de Minas", 5.6
+"Conceição do Rio Verde", 5.0
+"Laranjal", 5.3
+"Bugre", 6.6
+"Guidoval", 5.6
+"Santa Rita de Minas", 5.1
+"Virgínia", 4.9
+"Mercês", 4.9
+"Ipiaçu", 4.7
+"Cantagalo", 5.3
+"Marliéria", 5.9
+"Monte Sião", 4.8
+"Angelândia", 5.2
+"Itanhomi", 5.4
+"Aracitaba", 4.4
+"União de Minas", 4.8
+"Padre Carvalho", 4.2
+"Curvelo", 5.4
+"Caldas", 6.1
+"Wenceslau Braz", 5.8
+"Nova Era", 5.4
+"Barra Longa", 5.3
+"Gonzaga", 5.7
+"Cássia", 5.2
+"Itutinga", 5.5
+"Pedro Leopoldo", 5.1
+"Caputira", 5.1
+"Uruana de Minas", 5.0
+"Rubelita", 6.2
+"Manga", 4.8
+"Claraval", 5.2
+"Coronel Murta", 6.0
+"Conquista", 4.9
+"Couto de Magalhães de Minas", 4.9
+"Braúnas", 5.8
+"Poço Fundo", 5.7
+"São Gonçalo do Abaeté", 5.6
+"Miradouro", 6.0
+"Campos Gerais", 5.4
+"Montezuma", 6.0
+"Piedade dos Gerais", 5.8
+"Santo Antônio do Monte", 5.5
+"Rio Espera", 5.5
+"São Tomé das Letras", 5.8
+"Onça de Pitangui", 5.6
+"Dom Silvério", 6.0
+"Alterosa", 6.0
+"Caratinga", 5.6
+"Jequitinhonha", 4.8
+"Bambuí", 5.6
+"Salinas", 5.5
+"Serranos", 6.0
+"Oratórios", 5.3
+"Formoso", 5.4
+"Passa Quatro", 5.3
+"Lagoa Santa", 5.1
+"Crisólita", 4.0
+"Carvalhópolis", 5.8
+"Guanhães", 5.4
+"Taquaraçu de Minas", 5.2
+"Santo Antônio do Retiro", 5.8
+"Pedra do Indaiá", 5.7
+"Santana da Vargem", 5.3
+"Machacalis", 4.6
+"Alto Caparaó", 5.8
+"Desterro de Entre Rios", 6.1
+"Dores do Indaiá", 5.5
+"Orizânia", -
+"Abre Campo", 5.6
+"Alto Jequitibá", 5.4
+"São José do Jacuri", 5.6
+"São João Batista do Glória", 5.2
+"Caparaó", 4.9
+"Antônio Carlos", 5.0
+"Estiva", 5.3
+"Varzelândia", 5.2
+"Padre Paraíso", 4.9
+"Córrego do Bom Jesus", 6.0
+"Bom Jardim de Minas", 5.6
+"João Pinheiro", 5.5
+"Rio Acima", 4.3
+"Iapu", 5.7
+"São Sebastião do Rio Preto", 6.0
+"Tupaciguara", 5.4
+"Belo Horizonte", 5.2
+"Santa Rita de Ibitipoca", 5.2
+"Buritis", 5.0
+"Conceição dos Ouros", 5.8
+"Bom Sucesso", 5.5
+"Mesquita", 4.9
+"Ipuiúna", 5.6
+"Alfenas", 5.2
+"Ibituruna", 5.5
+"Cônego Marinho", -
+"Marmelópolis", 5.6
+"São José da Varginha", 4.9
+"Presidente Bernardes", 5.8
+"Araçuaí", 5.1
+"Nova Ponte", 5.9
+"Itatiaiuçu", 5.6
+"Jaguaraçu", 4.8
+"Fernandes Tourinho", 4.7
+"Nova Porteirinha", 4.8
+"Itaú de Minas", 5.8
+"Jaíba", 4.8
+"Itambé do Mato Dentro", 5.1
+"Alfredo Vasconcelos", 5.1
+"Nova Lima", 5.1
+"Gouveia", 5.9
+"Tabuleiro", 5.1
+"Ressaquinha", 5.5
+"Confins", 4.7
+"Ataléia", 4.8
+"Patrocínio", 5.4
+"Córrego Fundo", 5.6
+"Icaraí de Minas", 4.6
+"Lassance", 4.8
+"Guimarânia", 5.7
+"Claro dos Poções", 4.9
+"Inimutaba", 5.0
+"Santana do Jacaré", 5.7
+"Mariana", 5.1
+"Vieiras", 5.5
+"Jampruca", 4.0
+"Riachinho", 4.9
+"Uberaba", 5.1
+"Itajubá", 5.5
+"São Brás do Suaçuí", 5.8
+"Caeté", 5.7
+"Ouro Branco", 5.2
+"Aguanil", 5.9
+"Alto Rio Doce", 5.6
+"Piranguçu", 5.5
+"São Sebastião da Vargem Alegre", 5.6
+"Natércia", 5.6
+"São João do Paraíso", 6.0
+"Conceição da Barra de Minas", 5.9
+"Prados", 6.0
+"Pedro Teixeira", 6.4
+"Carmo da Cachoeira", 5.5
+"Ituiutaba", 5.2
+"Simão Pereira", 4.9
+"Fortaleza de Minas", 5.8
+"Manhuaçu", 5.2
+"Senhora dos Remédios", 5.3
+"Santa Efigênia de Minas", 5.6
+"Coronel Pacheco", 4.4
+"Santo Antônio do Amparo", 5.2
+"São Sebastião do Anta", 5.6
+"São Domingos das Dores", 5.7
+"Tiradentes", 4.5
+"Brazópolis", 5.8
+"Monte Carmelo", 5.6
+"Ipaba", 5.0
+"Engenheiro Caldas", 5.0
+"Monte Formoso", 4.9
+"Ewbank da Câmara", 5.1
+"Campo do Meio", 4.7
+"Jequeri", 5.1
+"Olímpio Noronha", 5.3
+"Bandeira", 6.0
+"Chapada Gaúcha", 5.1
+"Capinópolis", 5.4
+"Machado", 5.1
+"Bom Jesus da Penha", 5.7
+"Rochedo de Minas", 5.8
+"Belo Oriente", 5.3
+"Juramento", 4.6
+"Carmo do Rio Claro", 5.3
+"Taiobeiras", 5.5
+"Lima Duarte", 5.3
+"Peçanha", 5.2
+"Coroaci", 5.6
+"Santa Maria de Itabira", 4.9
+"Delfim Moreira", 5.5
+"São Francisco do Glória", 5.9
+"Botumirim", 5.6
+"Pitangui", 5.5
+"Santo Antônio do Grama", 6.2
+"São José do Alegre", 5.8
+"Divisa Nova", 4.9
+"Matipó", 5.0
+"Piau", 5.0
+"Presidente Juscelino", 4.8
+"Capitão Andrade", 4.4
+"Indianópolis", 5.2
+"Itaúna", 5.6
+"Montalvânia", 5.4
+"Araújos", 5.4
+"Caranaíba", 5.6
+"Taparuba", 6.0
+"Espera Feliz", 5.3
+"Guiricema", 5.6
+"Lagoa dos Patos", 4.5
+"Paraisópolis", 5.6
+"Lontra", 5.4
+"Campanha", 5.0
+"Brasilândia de Minas", 5.0
+"Ibertioga", 5.3
+"Central de Minas", 5.3
+"Dom Bosco", 5.4
+"Limeira do Oeste", 4.9
+"Três Corações", 5.3
+"Bocaina de Minas", 4.9
+"Piedade de Caratinga", 5.2
+"Maria da Fé", 5.9
+"Perdões", 5.3
+"Santana dos Montes", 5.8
+"Luislândia", 4.8
+"Divisópolis", 5.2
+"Igarapé", 5.2
+"Mathias Lobato", 5.0
+"Alagoa", 6.0
+"Cruzeiro da Fortaleza", 5.5
+"Coração de Jesus", 4.9
+"São Gonçalo do Rio Preto", 5.9
+"Luisburgo", 5.1
+"Uberlândia", 5.4
+"Itamarandiba", 6.0
+"Andradas", 5.8
+"Senador José Bento", 5.1
+"Rio Pomba", 4.8
+"Joaíma", 4.7
+"Ouro Fino", 6.0
+"São Sebastião do Maranhão", 5.6
+"Simonésia", 5.0
+"Frei Gaspar", 4.3
+"Riacho dos Machados", 5.0
+"Argirita", 5.4
+"Santa Fé de Minas", 6.0
+"Sericita", 5.1
+"Brumadinho", 5.5
+"Três Marias", 5.3
+"Conceição do Mato Dentro", 5.0
+"Guarda-Mor", 5.0
+"Medina", 5.0
+"Periquito", 4.1
+"Ipanema", 5.3
+"Santana do Manhuaçu", 5.3
+"Marilac", 5.2
+"Monte Santo de Minas", 5.3
+"Itamonte", 5.7
+"Antônio Prado de Minas", 6.6
+"Engenheiro Navarro", 4.5
+"Aricanduva", 5.8
+"Visconde do Rio Branco", 5.0
+"Caiana", 4.6
+"Águas Formosas", 4.8
+"Galiléia", 4.4
+"Nazareno", 5.6
+"São João Evangelista", 5.2
+"Barão do Monte Alto", 5.1
+"Prata", 5.2
+"Glaucilândia", 5.3
+"Itumirim", 5.3
+"Mário Campos", 4.6
+"Ibitiúra de Minas", 5.4
+"Capitão Enéas", 4.3
+"Santana do Paraíso", 5.5
+"Madre de Deus de Minas", 5.2
+"Santa Helena de Minas", 5.5
+"Pedralva", 6.0
+"Rodeiro", 5.5
+"Gameleiras", 5.6
+"Juruaia", 6.2
+"Papagaios", 4.8
+"Chiador", 3.8
+"Bias Fortes", 5.1
+"Caetanópolis", 5.4
+"Tiros", 5.2
+"Coromandel", 5.5
+"Congonhas", 5.3
+"São Geraldo", 5.3
+"Brasília de Minas", 5.3
+"Piumhi", 4.8
+"Goiabeira", 5.4
+"Santo Antônio do Itambé", 4.5
+"Entre Folhas", 6.9
+"Campo Florido", -
+"São Tiago", 6.0
+"Dom Cavati", 5.8
+"Piedade de Ponte Nova", 5.0
+"Rio Doce", 6.1
+"Ingaí", 5.0
+"Jequitaí", 5.3
+"Oliveira", 5.4
+"Goianá", 5.0
+"Juvenília", 4.4
+"Carandaí", 5.3
+"Florestal", 5.6
+"Gurinhatã", 4.5
+"Lagoa Dourada", 5.6
+"Paraopeba", 5.1
+"Pedras de Maria da Cruz", 4.6
+"Carmópolis de Minas", 5.9
+"Delfinópolis", 5.2
+"Tapira", 5.3
+"Luminárias", 5.6
+"Pedra Azul", 4.7
+"Santa Maria do Salto", 4.7
+"Delta", 5.0
+"Dores de Campos", 5.3
+"Abadia dos Dourados", 5.6
+"São José do Divino", 5.4
+"Cruzília", 5.5
+"Itaverava", 5.8
+"Monte Alegre de Minas", 5.1
+"Varginha", 5.2
+"Espinosa", 5.7
+"Carneirinho", 4.6
+"Cachoeira de Pajeú", 4.7
+"Senador Modestino Gonçalves", 5.6
+"Rio Preto", 5.8
+"Pedra Bonita", 4.2
+"Cambuí", 5.4
+"Joanésia", 4.9
+"Ouro Preto", 5.0
+"São Sebastião do Oeste", 5.1
+"Centralina", 4.9
+"Três Pontas", 5.2
+"Frei Inocêncio", 4.8
+"Bocaiúva", 5.0
+"Ribeirão das Neves", 4.9
+"Santa Rita de Caldas", 6.2
+"Jacuí", 5.4
+"Bela Vista de Minas", 5.7
+"Bueno Brandão", 6.1
+"Conceição do Pará", 4.1
+"Sabinópolis", 4.7
+"Varjão de Minas", 4.7
+"Mendes Pimentel", 5.5
+"Cuparaque", 5.3
+"Albertina", 5.8
+"Maripá de Minas", 6.0
+"Cristiano Otoni", 5.4
+"Cordisburgo", 5.8
+"Araçaí", 4.5
+"Felisburgo", 4.9
+"Itapecerica", 5.8
+"Moema", 5.9
+"Frei Lagonegro", 5.6
+"Gonçalves", 5.6
+"Rio Paranaíba", 5.1
+"São Romão", 4.9
+"Arinos", 5.2
+"Resende Costa", 5.6
+"Sarzedo", 5.6
+"Guaxupé", 5.3
+"Teófilo Otoni", 5.0
+"Cipotânea", 5.2
+"Matozinhos", 5.2
+"Bicas", 5.1
+"Santana do Deserto", 4.3
+"Vespasiano", 5.0
+"Senador Amaral", 4.7
+"Santos Dumont", 5.1
+"São Miguel do Anta", 6.1
+"Itaguara", 5.8
+"São João del Rei", 5.7
+"Pirajuba", 5.7
+"Água Boa", 5.2
+"Queluzito", 5.9
+"Pouso Alegre", 5.3
+"Formiga", 5.8
+"Setubinha", 4.8
+"Carlos Chagas", 5.2
+"Barbacena", 5.6
+"Silveirânia", 6.1
+"Nacip Raydan", 6.8
+"Cascalho Rico", 5.6
+"Estrela do Sul", 5.4
+"Itinga", 5.2
+"Sem-Peixe", 5.9
+"Santa Bárbara do Tugúrio", 5.2
+"Passos", 5.5
+"Malacacheta", 5.2
+"Pedrinópolis", 5.8
+"Lamim", 5.9
+"Patis", 5.4
+"Ubá", 5.5
+"Santa Rosa da Serra", 5.4
+"Durandé", 5.5
+"Santa Cruz de Minas", 4.7
+"São João do Manhuaçu", 4.9
+"Douradoquara", 5.5
+"Brás Pires", 6.5
+"Fruta de Leite", 4.6
+"Alpinópolis", 5.4
+"Campina Verde", 5.2
+"Novo Cruzeiro", 5.0
+"Japaraíba", 6.0
+"Várzea da Palma", 5.0
+"Santa Cruz de Salinas", 4.8
+"Fronteira dos Vales", 4.4
+"Senhora de Oliveira", 6.3
+"Capetinga", 5.1
+"São João do Manteninha", 5.6
+"Rio Vermelho", 5.4
+"Bom Despacho", 5.5
+"Paiva", 6.4
+"Nova União", 5.4
+"Carmo do Cajuru", 5.5
+"Serrania", 5.3
+"Cordislândia", 5.1
+"Sacramento", 5.5
+"São Francisco de Paula", 5.6
+"Cachoeira da Prata", 5.8
+"Paulistas", 4.7
+"Leopoldina", 5.0
+"Borda da Mata", 5.7
+"Pirapora", 4.9
+"São José da Safira", 6.1
+"Itabirinha", 5.5
+"Divinolândia de Minas", 5.2
+"Pratinha", 5.3
+"Mateus Leme", 4.7
+"Novorizonte", 5.5
+"Munhoz", 5.6
+"Ilicínea", 5.6
+"Campo Azul", 4.5
+"Itapeva", 4.8
+"Monjolos", 5.5
+"Serranópolis de Minas", 5.5
+"Araponga", 5.1
+"Ervália", 5.2
+"Juatuba", 5.2
+"Novo Oriente de Minas", 5.1
+"Pará de Minas", 5.6
+"Grupiara", 6.1
+"Cambuquira", 5.3
+"Japonvar", 5.0
+"Lagamar", 6.0
+"Araporã", 5.6
+"Toledo", 6.0
+"Caxambu", 5.4
+"Biquinhas", 6.1
+"Jacutinga", 4.9
+"Perdigão", 5.2
+"Maravilhas", 4.7
+"Imbé de Minas", 5.5
+"Coluna", 5.4
+"Viçosa", 5.1
+"Cristina", 5.3
+"Aimorés", 5.5
+"Faria Lemos", 5.3
+"Contagem", 5.0
+"Ubaí", 4.2
+"São Bento Abade", 4.9
+"Senador Cortes", 4.0
+"Itaipé", 4.1
+"Piranga", 5.8
+"Alvorada de Minas", 4.7
+"Rio Pardo de Minas", 5.7
+"São Roque de Minas", 5.1
+"Carmésia", 5.4
+"Silvianópolis", 5.7
+"Francisco Dumont", 4.1
+"Resplendor", 4.8
+"Nova Módica", 4.8
+"Arcos", 5.5
+"Santa Cruz do Escalvado", 4.9
+"Conceição das Alagoas", 4.7
+"Ubaporanga", 5.2
+"Guarani", 5.6
+"Bom Repouso", 5.4
+"Timóteo", 5.4
+"Matutina", 4.6
+"Santana do Garambéu", 4.9
+"Dionísio", 6.9
+"Inhaúma", 5.5
+"Monte Belo", 5.9
+"Elói Mendes", 5.4
+"São Pedro da União", 5.2
+"São João do Oriente", 5.1
+"Frutal", 5.1
+"Água Comprida", 6.0
+"Raposos", 5.3
+"Pouso Alto", 6.0
+"Nanuque", 4.9
+"Eugenópolis", 5.3
+"Itueta", 5.0
+"Bandeira do Sul", 5.7
+"Senhora do Porto", 5.1
+"Ibiraci", 4.7
+"Capim Branco", 4.6
+"Ritápolis", 6.0
+"Palma", 4.9
+"Santa Vitória", 5.1
+"Juiz de Fora", 4.9
+"Chalé", 4.9
+"Bertópolis", 4.4
+"Natalândia", 5.4
+"Cachoeira de Minas", 6.1
+"Corinto", 5.0
+"São Francisco de Sales", 4.6
+"São João do Pacuí", 4.6
+"Naque", 5.0
+"Botelhos", 5.7
+"Piraúba", 5.3
+"Santo Antônio do Aventureiro", 5.5
+"Itabirito", 5.8
+"Pescador", 4.8
+"Divinópolis", 5.9
+"Campo Belo", 5.5
+"Matias Barbosa", 4.9
+"Olaria", 4.7
+"Porteirinha", 5.5
+"Inconfidentes", 5.6
+"Caraí", 4.9
+"Jeceaba", 6.2
+"Arapuá", 6.5
+"Palmópolis", 4.8
+"Olhos-d'Água", 5.1
+"Berizal", 5.4
+"Paraguaçu", 5.3
+"Campanário", 4.5
+"Jenipapo de Minas", 5.4
+"Lagoa da Prata", 5.7
+"Carmo do Paranaíba", 5.5
+"Pavão", 4.8
+"Matias Cardoso", 4.6
+"Datas", 5.1
+"Divisa Alegre", 4.7
+"Indaiabira", 5.6
+"São João da Lagoa", 5.0
+"Liberdade", 5.5
+"Virginópolis", 5.4
+"Comendador Gomes", 5.5
+"Urucuia", 4.5
+"Crucilândia", 5.4
+"Igaratinga", 5.5
+"Muriaé", 5.7
+"Monsenhor Paulo", 5.4
+"Senador Firmino", 5.9
+"Esmeraldas", 4.7
+"Urucânia", 5.3
+"Camacho", 4.8
+"Amparo do Serra", 5.7
+"Rio Piracicaba", 5.9
+"São Sebastião da Bela Vista", 5.4
+"Tombos", 5.6
+"Raul Soares", 5.9
+"Cedro do Abaeté", -
+"Francisco Sá", 4.9
+"Boa Esperança", 5.5
+"Santa Margarida", 4.9
+"Jaboticatubas", 5.4
+"Serra da Saudade", -
+"Santana do Riacho", 4.5
+"Perdizes", 5.6
+"Vargem Alegre", 5.5
+"Mar de Espanha", 5.8
+"Conceição de Ipanema", 5.3
+"Medeiros", 5.4
+"Divinésia", 6.0
+"Cristais", 4.9
+"Aiuruoca", 5.6
+"Morada Nova de Minas", 4.4
+"Felício dos Santos", 5.2
+"Coqueiral", 5.9
+"Antônio Dias", 5.3
+"Itaobim", 5.2
+"Miraí", 5.1
+"Canaã", 5.4
+"Franciscópolis", 5.6
+"São Vicente de Minas", 5.2
+"Rio Manso", 5.7
+"Funilândia", 5.5
+"São Pedro dos Ferros", 5.3
+"Jesuânia", 6.1
+"Areado", 5.4
+"Rubim", 4.8
+"Guarará", 5.0
+"São Gonçalo do Pará", 5.3
+"Tarumirim", 5.5
+"Carvalhos", 5.6
+"Santana de Cataguases", 4.7
+"Chapada do Norte", 5.5
+"Betim", 5.2
+"Miravânia", 4.2
+"Desterro do Melo", 5.8
+"Conselheiro Lafaiete", 6.0
+"Vazante", 5.5
+"Poços de Caldas", 5.2
+"Pingo-d'Água", 5.9
+"Santo Antônio do Rio Abaixo", 6.4
+"São José do Mantimento", 5.2
+"Pimenta", 5.2
+"Prudente de Morais", 5.1
+"Itacambira", 5.6
+"São João da Mata", 5.7
+"Acaiaca", 5.7
+"Dom Viçoso", 6.2
+"Porto Firme", 5.3
+"Carbonita", 5.7
+"Serro", 4.8
+"Mutum", 5.7
+"Verdelândia", 4.5
+"Salto da Divisa", 4.6
+"Passa Tempo", 5.5
+"Barão de Cocais", 5.4
+"Estrela Dalva", 4.7
+"Itamogi", 5.7
+"Ibirité", 4.8
+"Pedra Dourada", 5.8
+"Pintópolis", 4.7
+"Comercinho", 4.7
+"Lajinha", 5.1
+"Turmalina", 6.0
+"Santa Rita do Itueto", -
+"Guapé", 5.6
+"Cachoeira Dourada", 5.2
+"Veredinha", 5.8
+"Dores do Turvo", 5.6
+"Almenara", 4.8
+"Nova Resende", 5.9
+"Ferros", 5.0
+"Vargem Bonita", 6.1
+"Janaúba", 5.1
+"Capela Nova", 5.4
+"Paineiras", 5.8
+"São Sebastião do Rio Verde", 5.2
+"Rio Casca", 4.4
+"Carmo da Mata", 5.3
+"Joaquim Felício", -
+"Serra dos Aimorés", 4.8
+"Augusto de Lima", 4.0
+"Buritizeiro", 4.8
+"Patrocínio do Muriaé", 5.4
+"Congonhal", 5.1
+"São Domingos do Prata", 5.5
+"Cabeceira Grande", 5.0
+"Bonfim", 6.1
+"Piranguinho", 5.9
+"Lavras", 5.5
+"Virgolândia", 5.5
+"Vargem Grande do Rio Pardo", 5.5
+"São Félix de Minas", 5.2
+"Minas Novas", 5.6
+"Martins Soares", 4.7
+"Iraí de Minas", 4.8
+"Divino", 5.0
+"Martinho Campos", 5.3
+"Morro da Garça", 4.1
+"Iguatama", 5.2
+"Itapagipe", 5.8
+"Moeda", 6.1
+"Araguari", 5.5
+"Camanducaia", 4.8
+"Recreio", 5.0
+"Fervedouro", 5.3
+"Barroso", 6.0
+"Governador Valadares", 5.2
+"Cataguases", 5.3
+"Pequeri", 5.0
+"Jacinto", 4.4
+"Mata Verde", 5.8
+"Manhumirim", 5.3
+"Sabará", 5.0
+"Cláudio", 6.0
+"Coronel Xavier Chaves", 5.7
+"Conselheiro Pena", 5.0
+"Cristália", 4.6
+"Veríssimo", 5.2
+"Reduto", 4.6
+"Santo Hipólito", 5.0
+"Canápolis", 5.8
+"Sapucaí-Mirim", 5.3
+"Piracema", 5.5
+"Extrema", 5.6
+"Rio Novo", 4.6
+"Itacarambi", 4.7
+"Alvarenga", 4.4
+"Dona Euzébia", 5.7
+"Careaçu", 5.1
+"São Pedro do Suaçuí", 5.5
+"Sete Lagoas", 5.2
+"Santa Bárbara", 5.4
+"Passa Vinte", 5.3
+"Fortuna de Minas", 5.4
+"Araxá", 5.6
+"Catas Altas", 5.6
+"Lambari", 6.2
+"São Gonçalo do Rio Abaixo", 5.7
+"Teixeiras", 6.0
+"Casa Grande", 5.1
+"Guaraciaba", 5.2
+"Pocrane", 5.0
+"Santana de Pirapama", 4.8
+"Mato Verde", 5.9
+"Diamantina", 5.5
+"Doresópolis", 4.8
+"Vermelho Novo", 5.5
+"São Lourenço", 5.5
+"Quartel Geral", 5.1
+"São João da Ponte", 5.1
+"Açucena", 5.0
+"Poté", 4.7
+"Guaraciama", 5.5
+"Santa Bárbara do Monte Verde", 5.1
+"Muzambinho", 6.0
+"Capelinha", 5.8
+"Estrela do Indaiá", 6.1
+"Ibiá", 5.0
+"Santa Bárbara do Leste", 5.5
+"Conceição da Aparecida", 6.0
+"Pains", 5.1
+"Turvolândia", 5.0
+"Bom Jesus do Amparo", 5.1
+"Santa Rita do Sapucaí", 5.9
+"Belo Vale", 5.6
+"Jordânia", 5.1
+"Cabo Verde", 5.4
+"São Francisco", 4.9
+"São João das Missões", 4.8
+"Bonfinópolis de Minas", 5.1
+"Pirapetinga", 5.1
+"Minduri", 5.1
+"Itabira", 5.5
+"Campestre", 5.1
+"Alpercata", 4.7
+"Presidente Kubitschek", 5.4
+"Nova Serrana", 5.3
+"Divino das Laranjeiras", 6.0
+"Materlândia", 5.1
+"Pompéu", 5.2
+"São Gonçalo do Sapucaí", 5.1
+"Ijaci", 4.9
+"Pai Pedro", 5.4
+"Januária", 5.1
+"Arantina", 4.0
+"Paracatu", 5.0
+"José Raydan", 5.9
+"Bonito de Minas", 4.4
+"Ladainha", 4.5
+"José Gonçalves de Minas", 5.3
+"Grão Mogol", 4.9
+"Carmo de Minas", 5.4
+"Serra do Salitre", 5.6
+"Baependi", 5.6
+"Paula Cândido", 4.9
+"Coimbra", 4.9
+"Leandro Ferreira", 5.6
+"Ipatinga", 5.7
+"Josenópolis", 4.7
+"Virgem da Lapa", 5.0
+"Morro do Pilar", 4.7
+"Cana Verde", 5.0
+"Sardoá", 5.8
+"Umburatiba", 4.9
+"Cajuri", 5.4
+"Itamarati de Minas", 5.0
+"Alvinópolis", 5.5
+"Volta Grande", 4.7
+"Catas Altas da Noruega", 5.0
+"Leme do Prado", 7.0
+"Nepomuceno", 5.0
+"Pratápolis", 5.6
+"São João Nepomuceno", 4.9
+"Tocantins", 5.2
+"Pequi", 5.1
+"Iturama", 5.1
+"Santa Juliana", 5.1
+"Sobrália", 6.2
+"Francisco Badaró", 5.5
+"Catuji", 4.5
+"Tocos do Moji", 6.9
+"Seritinga", 6.1
+"Mantena", 5.7
+"Córrego Danta", 5.3
+"São José da Barra", 5.7
+"Diogo de Vasconcelos", 5.4
+"Montes Claros", 5.4
+"Ninheira", 6.0
+"Consolação", 5.6
+"Córrego Novo", 5.4
+"Águas Vermelhas", 5.2
+"Itanhandu", 5.5
+"São José da Lapa", 5.5
+"Campos Altos", 4.6
+"São Joaquim de Bicas", 4.9
+"Entre Rios de Minas", 6.2
+"Fama", 5.5
+"Rio do Prado", 4.6
+"São Tomás de Aquino", 5.3
+"Oliveira Fortes", 5.3
+"Catuti", 5.2
+"Fronteira", 4.5
+"Jequitibá", 5.2

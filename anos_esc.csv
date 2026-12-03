@@ -1,0 +1,854 @@
+"Local", "Taxa de escolarização de 6 a 14 anos de idade"
+"Arceburgo", 99.49
+"Capitólio", 96.24
+"Curral de Dentro", 99.11
+"Conceição das Pedras", 95.62
+"Romaria", 99.05
+"Bom Jesus do Galho", 94.7
+"Mamonas", 99.39
+"Berilo", 100
+"Guaranésia", 100
+"Carrancas", 97.46
+"Nova Belém", 100
+"Pedra do Anta", 100
+"Coronel Fabriciano", 98.59
+"Santa Maria do Suaçuí", 98.81
+"Tapiraí", 98.82
+"Luz", 99.34
+"Descoberto", 99.24
+"Congonhas do Norte", 98.04
+"Planura", 98.08
+"São Geraldo da Piedade", 99.33
+"Mirabela", 99.62
+"São Geraldo do Baixio", 98.82
+"Piedade do Rio Grande", 100
+"Santo Antônio do Jacinto", 99.57
+"Abaeté", 99.09
+"Presidente Olegário", 98.33
+"São José do Goiabal", 99.57
+"Dom Joaquim", 100
+"Ponte Nova", 99.05
+"São Gotardo", 93.63
+"Carangola", 98.66
+"Inhapim", 98.55
+"Rosário da Limeira", 100
+"Baldim", 100
+"Monte Azul", 99.63
+"Passabém", 100
+"Espírito Santo do Dourado", 98.5
+"Lagoa Formosa", 98.82
+"Ibiaí", 99.48
+"Chácara", 97.77
+"Tumiritinga", 99.33
+"Belmiro Braga", 98.32
+"Santa Rita de Jacutinga", 99.35
+"Ibiracatu", 99.18
+"Lagoa Grande", 99.54
+"Dores de Guanhães", 100
+"Além Paraíba", 98.92
+"Ponto Chique", 100
+"Felixlândia", 98.9
+"Unaí", 98.73
+"Itambacuri", 99.04
+"Andrelândia", 99.03
+"Candeias", 100
+"Ouro Verde de Minas", 99.02
+"João Monlevade", 99.62
+"Ribeirão Vermelho", 99.33
+"São Sebastião do Paraíso", 99.12
+"Heliodora", 98.85
+"Santa Luzia", 98.82
+"Soledade de Minas", 98.4
+"Astolfo Dutra", 99.64
+"Ponto dos Volantes", 99.27
+"Serra Azul de Minas", 100
+"Buenópolis", 100
+"Patos de Minas", 99.19
+"Conceição do Rio Verde", 98.33
+"Laranjal", 99.66
+"Bugre", 98.41
+"Guidoval", 100
+"Santa Rita de Minas", 99.57
+"Virgínia", 99.56
+"Mercês", 99.26
+"Ipiaçu", 100
+"Cantagalo", 98.89
+"Marliéria", 100
+"Monte Sião", 98.95
+"Angelândia", 99.48
+"Itanhomi", 98.65
+"Aracitaba", 97.06
+"União de Minas", 98.93
+"Padre Carvalho", 99.53
+"Curvelo", 99.73
+"Caldas", 99.27
+"Wenceslau Braz", 100
+"Nova Era", 99.42
+"Barra Longa", 97.85
+"Gonzaga", 96.34
+"Cássia", 99.09
+"Itutinga", 100
+"Pedro Leopoldo", 98.54
+"Caputira", 98.64
+"Uruana de Minas", 99.39
+"Rubelita", 99.24
+"Manga", 99.16
+"Claraval", 97.26
+"Coronel Murta", 100
+"Conquista", 99.51
+"Couto de Magalhães de Minas", 99.51
+"Braúnas", 97.74
+"Poço Fundo", 98.7
+"São Gonçalo do Abaeté", 100
+"Miradouro", 100
+"Campos Gerais", 98.73
+"Montezuma", 100
+"Piedade dos Gerais", 100
+"Santo Antônio do Monte", 98.62
+"Rio Espera", 99.35
+"São Tomé das Letras", 99.73
+"Onça de Pitangui", 99.29
+"Dom Silvério", 100
+"Alterosa", 98.43
+"Caratinga", 98.8
+"Jequitinhonha", 98.29
+"Bambuí", 96.81
+"Salinas", 99.31
+"Serranos", 100
+"Oratórios", 100
+"Formoso", 100
+"Passa Quatro", 99.05
+"Lagoa Santa", 98.75
+"Crisólita", 99.49
+"Carvalhópolis", 98.99
+"Guanhães", 99.54
+"Taquaraçu de Minas", 100
+"Santo Antônio do Retiro", 100
+"Pedra do Indaiá", 99.07
+"Santana da Vargem", 99.74
+"Machacalis", 99.66
+"Alto Caparaó", 98.33
+"Desterro de Entre Rios", 99.5
+"Dores do Indaiá", 99.26
+"Orizânia", 98.25
+"Abre Campo", 96.21
+"Alto Jequitibá", 95.33
+"São José do Jacuri", 99.57
+"São João Batista do Glória", 99.57
+"Caparaó", 98.45
+"Antônio Carlos", 100
+"Estiva", 99.37
+"Varzelândia", 99.28
+"Padre Paraíso", 98.77
+"Córrego do Bom Jesus", 100
+"Bom Jardim de Minas", 98.26
+"João Pinheiro", 99.29
+"Rio Acima", 98.4
+"Iapu", 91.3
+"São Sebastião do Rio Preto", 96.9
+"Tupaciguara", 98.52
+"Belo Horizonte", 98.67
+"Santa Rita de Ibitipoca", 100
+"Buritis", 97.63
+"Conceição dos Ouros", 98.71
+"Bom Sucesso", 99.24
+"Mesquita", 99.3
+"Ipuiúna", 98.7
+"Alfenas", 97.23
+"Ibituruna", 100
+"Cônego Marinho", 100
+"Marmelópolis", 100
+"São José da Varginha", 98.76
+"Presidente Bernardes", 100
+"Araçuaí", 99.77
+"Nova Ponte", 99.23
+"Itatiaiuçu", 99.28
+"Jaguaraçu", 99.29
+"Fernandes Tourinho", 100
+"Nova Porteirinha", 98.96
+"Itaú de Minas", 100
+"Jaíba", 99.2
+"Itambé do Mato Dentro", 99.33
+"Alfredo Vasconcelos", 99.53
+"Nova Lima", 98.9
+"Gouveia", 99.62
+"Tabuleiro", 98.74
+"Ressaquinha", 98.34
+"Confins", 99.33
+"Ataléia", 99.04
+"Patrocínio", 98.76
+"Córrego Fundo", 99.5
+"Icaraí de Minas", 99.51
+"Lassance", 98.28
+"Guimarânia", 99.49
+"Claro dos Poções", 100
+"Inimutaba", 98.89
+"Santana do Jacaré", 100
+"Mariana", 99.48
+"Vieiras", 99.3
+"Jampruca", 99.32
+"Riachinho", 100
+"Uberaba", 98.09
+"Itajubá", 96.65
+"São Brás do Suaçuí", 98.96
+"Caeté", 98.87
+"Ouro Branco", 99.86
+"Aguanil", 100
+"Alto Rio Doce", 99.07
+"Piranguçu", 99.14
+"São Sebastião da Vargem Alegre", 99.08
+"Natércia", 99.62
+"São João do Paraíso", 98.84
+"Conceição da Barra de Minas", 99.06
+"Prados", 96.48
+"Pedro Teixeira", 100
+"Carmo da Cachoeira", 98.82
+"Ituiutaba", 99.55
+"Simão Pereira", 84.92
+"Fortaleza de Minas", 100
+"Manhuaçu", 99.07
+"Senhora dos Remédios", 99.38
+"Santa Efigênia de Minas", 95.38
+"Coronel Pacheco", 100
+"Santo Antônio do Amparo", 98.59
+"São Sebastião do Anta", 98.57
+"São Domingos das Dores", 99.66
+"Tiradentes", 98.54
+"Brazópolis", 99.22
+"Monte Carmelo", 99.04
+"Ipaba", 98.66
+"Engenheiro Caldas", 99.35
+"Monte Formoso", 98.72
+"Ewbank da Câmara", 96.46
+"Campo do Meio", 97.47
+"Jequeri", 95.63
+"Olímpio Noronha", 98.87
+"Bandeira", 99.46
+"Chapada Gaúcha", 99.25
+"Capinópolis", 98.29
+"Machado", 98.14
+"Bom Jesus da Penha", 98.32
+"Rochedo de Minas", 98.82
+"Belo Oriente", 98.73
+"Juramento", 98.59
+"Carmo do Rio Claro", 99.86
+"Taiobeiras", 99.32
+"Lima Duarte", 99.31
+"Peçanha", 99.54
+"Coroaci", 100
+"Santa Maria de Itabira", 99.59
+"Delfim Moreira", 100
+"São Francisco do Glória", 99.25
+"Botumirim", 100
+"Pitangui", 98.31
+"Santo Antônio do Grama", 100
+"São José do Alegre", 99.09
+"Divisa Nova", 99.51
+"Matipó", 96.56
+"Piau", 100
+"Presidente Juscelino", 99.14
+"Capitão Andrade", 99.51
+"Indianópolis", 99.85
+"Itaúna", 98.87
+"Montalvânia", 99.68
+"Araújos", 97.88
+"Caranaíba", 98.46
+"Taparuba", 100
+"Espera Feliz", 87.08
+"Guiricema", 100
+"Lagoa dos Patos", 100
+"Paraisópolis", 100
+"Lontra", 100
+"Campanha", 99.31
+"Brasilândia de Minas", 98.25
+"Ibertioga", 100
+"Central de Minas", 100
+"Dom Bosco", 99.38
+"Limeira do Oeste", 100
+"Três Corações", 99.58
+"Bocaina de Minas", 100
+"Piedade de Caratinga", 98.26
+"Maria da Fé", 99.61
+"Perdões", 98.57
+"Santana dos Montes", 100
+"Luislândia", 100
+"Divisópolis", 99.52
+"Igarapé", 98.66
+"Mathias Lobato", 98.97
+"Alagoa", 100
+"Cruzeiro da Fortaleza", 99.42
+"Coração de Jesus", 99.31
+"São Gonçalo do Rio Preto", 100
+"Luisburgo", 95.25
+"Uberlândia", 98.83
+"Itamarandiba", 100
+"Andradas", 99.45
+"Senador José Bento", 100
+"Rio Pomba", 98.9
+"Joaíma", 98.65
+"Ouro Fino", 98.29
+"São Sebastião do Maranhão", 99.53
+"Simonésia", 98.86
+"Frei Gaspar", 100
+"Riacho dos Machados", 100
+"Argirita", 100
+"Santa Fé de Minas", 97.4
+"Sericita", 99.23
+"Brumadinho", 99.56
+"Três Marias", 99.81
+"Conceição do Mato Dentro", 98.84
+"Guarda-Mor", 98.74
+"Medina", 99.56
+"Periquito", 99.27
+"Ipanema", 100
+"Santana do Manhuaçu", 98.95
+"Marilac", 97.18
+"Monte Santo de Minas", 100
+"Itamonte", 99.57
+"Antônio Prado de Minas", 100
+"Engenheiro Navarro", 100
+"Aricanduva", 99.53
+"Visconde do Rio Branco", 99.01
+"Caiana", 99.48
+"Águas Formosas", 98.78
+"Galiléia", 99.07
+"Nazareno", 99.17
+"São João Evangelista", 99.22
+"Barão do Monte Alto", 100
+"Prata", 99.3
+"Glaucilândia", 100
+"Itumirim", 99.52
+"Mário Campos", 98.64
+"Ibitiúra de Minas", 98.03
+"Capitão Enéas", 99.02
+"Santana do Paraíso", 98.9
+"Madre de Deus de Minas", 99.74
+"Santa Helena de Minas", 93.92
+"Pedralva", 99.64
+"Rodeiro", 99.91
+"Gameleiras", 100
+"Juruaia", 98.19
+"Papagaios", 98.85
+"Chiador", 97.44
+"Bias Fortes", 100
+"Caetanópolis", 99.58
+"Tiros", 100
+"Coromandel", 97.68
+"Congonhas", 98.94
+"São Geraldo", 98.91
+"Brasília de Minas", 99.35
+"Piumhi", 99.36
+"Goiabeira", 97.56
+"Santo Antônio do Itambé", 98.87
+"Entre Folhas", 99.23
+"Campo Florido", 99.59
+"São Tiago", 99.57
+"Dom Cavati", 99.36
+"Piedade de Ponte Nova", 96.21
+"Rio Doce", 98.03
+"Ingaí", 97.47
+"Jequitaí", 99.55
+"Oliveira", 98.66
+"Goianá", 99.5
+"Juvenília", 99.24
+"Carandaí", 100
+"Florestal", 99.12
+"Gurinhatã", 99.44
+"Lagoa Dourada", 99.29
+"Paraopeba", 98.41
+"Pedras de Maria da Cruz", 97.67
+"Carmópolis de Minas", 99.71
+"Delfinópolis", 94.38
+"Tapira", 99.53
+"Luminárias", 98.85
+"Pedra Azul", 96.08
+"Santa Maria do Salto", 100
+"Delta", 98.65
+"Dores de Campos", 97.54
+"Abadia dos Dourados", 98.28
+"São José do Divino", 100
+"Cruzília", 99.38
+"Itaverava", 99.4
+"Monte Alegre de Minas", 98.98
+"Varginha", 99.79
+"Espinosa", 100
+"Carneirinho", 98.29
+"Cachoeira de Pajeú", 99.68
+"Senador Modestino Gonçalves", 100
+"Rio Preto", 100
+"Pedra Bonita", 98.65
+"Cambuí", 98.8
+"Joanésia", 99.28
+"Ouro Preto", 99.35
+"São Sebastião do Oeste", 100
+"Centralina", 100
+"Três Pontas", 99.51
+"Frei Inocêncio", 98.61
+"Bocaiúva", 99.41
+"Ribeirão das Neves", 98.96
+"Santa Rita de Caldas", 100
+"Jacuí", 98.53
+"Bela Vista de Minas", 99.52
+"Bueno Brandão", 98.99
+"Conceição do Pará", 100
+"Sabinópolis", 99.32
+"Varjão de Minas", 97.15
+"Mendes Pimentel", 98.79
+"Cuparaque", 98.91
+"Albertina", 98.76
+"Maripá de Minas", 99.32
+"Cristiano Otoni", 97.15
+"Cordisburgo", 100
+"Araçaí", 100
+"Felisburgo", 97.33
+"Itapecerica", 98.99
+"Moema", 97.18
+"Frei Lagonegro", 99.59
+"Gonçalves", 100
+"Rio Paranaíba", 92.25
+"São Romão", 100
+"Arinos", 99.23
+"Resende Costa", 99.59
+"Sarzedo", 99.35
+"Guaxupé", 98.4
+"Teófilo Otoni", 98.53
+"Cipotânea", 98.75
+"Matozinhos", 99.72
+"Bicas", 100
+"Santana do Deserto", 98.44
+"Vespasiano", 98.05
+"Senador Amaral", 100
+"Santos Dumont", 99.31
+"São Miguel do Anta", 99.06
+"Itaguara", 98.53
+"São João del Rei", 99.69
+"Pirajuba", 98.62
+"Água Boa", 95.9
+"Queluzito", 100
+"Pouso Alegre", 99.01
+"Formiga", 100
+"Setubinha", 99.11
+"Carlos Chagas", 98.63
+"Barbacena", 97.1
+"Silveirânia", 100
+"Nacip Raydan", 100
+"Cascalho Rico", 100
+"Estrela do Sul", 100
+"Itinga", 100
+"Sem-Peixe", 100
+"Santa Bárbara do Tugúrio", 97.37
+"Passos", 99.4
+"Malacacheta", 99.31
+"Pedrinópolis", 100
+"Lamim", 100
+"Patis", 99.5
+"Ubá", 97.13
+"Santa Rosa da Serra", 97.23
+"Durandé", 99.7
+"Santa Cruz de Minas", 98.1
+"São João do Manhuaçu", 97.92
+"Douradoquara", 100
+"Brás Pires", 100
+"Fruta de Leite", 99.57
+"Alpinópolis", 99.39
+"Campina Verde", 99.28
+"Novo Cruzeiro", 100
+"Japaraíba", 100
+"Várzea da Palma", 98.22
+"Santa Cruz de Salinas", 98.24
+"Fronteira dos Vales", 98.3
+"Senhora de Oliveira", 98.4
+"Capetinga", 99.75
+"São João do Manteninha", 99.47
+"Rio Vermelho", 100
+"Bom Despacho", 98.39
+"Paiva", 100
+"Nova União", 100
+"Carmo do Cajuru", 100
+"Serrania", 100
+"Cordislândia", 100
+"Sacramento", 99.64
+"São Francisco de Paula", 98.99
+"Cachoeira da Prata", 100
+"Paulistas", 98.88
+"Leopoldina", 99.11
+"Borda da Mata", 99.79
+"Pirapora", 99.2
+"São José da Safira", 98.17
+"Itabirinha", 98.48
+"Divinolândia de Minas", 97.97
+"Pratinha", 100
+"Mateus Leme", 99.33
+"Novorizonte", 99.34
+"Munhoz", 98.87
+"Ilicínea", 99.32
+"Campo Azul", 100
+"Itapeva", 96.34
+"Monjolos", 100
+"Serranópolis de Minas", 100
+"Araponga", 97.55
+"Ervália", 99.47
+"Juatuba", 97.61
+"Novo Oriente de Minas", 99.45
+"Pará de Minas", 98.82
+"Grupiara", 100
+"Cambuquira", 99.35
+"Japonvar", 98.92
+"Lagamar", 100
+"Araporã", 99.8
+"Toledo", 99.1
+"Caxambu", 100
+"Biquinhas", 100
+"Jacutinga", 99.18
+"Perdigão", 98.85
+"Maravilhas", 97.02
+"Imbé de Minas", 98.64
+"Coluna", 99.03
+"Viçosa", 99.34
+"Cristina", 99.05
+"Aimorés", 97.93
+"Faria Lemos", 100
+"Contagem", 98.69
+"Ubaí", 99.74
+"São Bento Abade", 100
+"Senador Cortes", 100
+"Itaipé", 99.27
+"Piranga", 99.5
+"Alvorada de Minas", 98.77
+"Rio Pardo de Minas", 99.34
+"São Roque de Minas", 98.13
+"Carmésia", 98.94
+"Silvianópolis", 97.79
+"Francisco Dumont", 100
+"Resplendor", 100
+"Nova Módica", 100
+"Arcos", 99.95
+"Santa Cruz do Escalvado", 100
+"Conceição das Alagoas", 98.21
+"Ubaporanga", 98.93
+"Guarani", 99.35
+"Bom Repouso", 99.5
+"Timóteo", 99.3
+"Matutina", 98.22
+"Santana do Garambéu", 100
+"Dionísio", 99.62
+"Inhaúma", 96.9
+"Monte Belo", 98.6
+"Elói Mendes", 98.46
+"São Pedro da União", 98.55
+"São João do Oriente", 97.87
+"Frutal", 98.57
+"Água Comprida", 100
+"Raposos", 99.77
+"Pouso Alto", 98.8
+"Nanuque", 99.8
+"Eugenópolis", 100
+"Itueta", 99.59
+"Bandeira do Sul", 100
+"Senhora do Porto", 100
+"Ibiraci", 98.87
+"Capim Branco", 99.11
+"Ritápolis", 100
+"Palma", 99.2
+"Santa Vitória", 99.69
+"Juiz de Fora", 98.97
+"Chalé", 97.93
+"Bertópolis", 87.91
+"Natalândia", 99.29
+"Cachoeira de Minas", 99.7
+"Corinto", 99.36
+"São Francisco de Sales", 100
+"São João do Pacuí", 100
+"Naque", 100
+"Botelhos", 95.41
+"Piraúba", 95.25
+"Santo Antônio do Aventureiro", 100
+"Itabirito", 99.06
+"Pescador", 99.29
+"Divinópolis", 98.77
+"Campo Belo", 98.99
+"Matias Barbosa", 99.69
+"Olaria", 100
+"Porteirinha", 99.72
+"Inconfidentes", 99.04
+"Caraí", 99.56
+"Jeceaba", 99.07
+"Arapuá", 96.85
+"Palmópolis", 99.54
+"Olhos-d'Água", 99.54
+"Berizal", 99.33
+"Paraguaçu", 99.54
+"Campanário", 97.27
+"Jenipapo de Minas", 99.88
+"Lagoa da Prata", 98.64
+"Carmo do Paranaíba", 99.58
+"Pavão", 98.11
+"Matias Cardoso", 98.77
+"Datas", 99.59
+"Divisa Alegre", 99.26
+"Indaiabira", 99.62
+"São João da Lagoa", 100
+"Liberdade", 99.52
+"Virginópolis", 98.89
+"Comendador Gomes", 100
+"Urucuia", 98.81
+"Crucilândia", 90.59
+"Igaratinga", 98.42
+"Muriaé", 98.96
+"Monsenhor Paulo", 99.39
+"Senador Firmino", 98.63
+"Esmeraldas", 98.12
+"Urucânia", 98.67
+"Camacho", 100
+"Amparo do Serra", 98.09
+"Rio Piracicaba", 99.43
+"São Sebastião da Bela Vista", 99.43
+"Tombos", 99.69
+"Raul Soares", 99.32
+"Cedro do Abaeté", 100
+"Francisco Sá", 99.43
+"Boa Esperança", 98.3
+"Santa Margarida", 98.59
+"Jaboticatubas", 99.37
+"Serra da Saudade", 100
+"Santana do Riacho", 97.57
+"Perdizes", 99.23
+"Vargem Alegre", 99.59
+"Mar de Espanha", 97.92
+"Conceição de Ipanema", 100
+"Medeiros", 100
+"Divinésia", 99.59
+"Cristais", 97.88
+"Aiuruoca", 95.88
+"Morada Nova de Minas", 98.49
+"Felício dos Santos", 99.19
+"Coqueiral", 98.4
+"Antônio Dias", 99.63
+"Itaobim", 99.26
+"Miraí", 93.71
+"Canaã", 98.72
+"Franciscópolis", 91.32
+"São Vicente de Minas", 99.14
+"Rio Manso", 99.57
+"Funilândia", 100
+"São Pedro dos Ferros", 99.07
+"Jesuânia", 99.41
+"Areado", 99.1
+"Rubim", 100
+"Guarará", 99.02
+"São Gonçalo do Pará", 97.79
+"Tarumirim", 99.41
+"Carvalhos", 100
+"Santana de Cataguases", 98.87
+"Chapada do Norte", 100
+"Betim", 99.37
+"Miravânia", 99.67
+"Desterro do Melo", 100
+"Conselheiro Lafaiete", 98.81
+"Vazante", 98.75
+"Poços de Caldas", 98.93
+"Pingo-d'Água", 99.4
+"Santo Antônio do Rio Abaixo", 100
+"São José do Mantimento", 100
+"Pimenta", 100
+"Prudente de Morais", 99.79
+"Itacambira", 100
+"São João da Mata", 100
+"Acaiaca", 99.3
+"Dom Viçoso", 100
+"Porto Firme", 98.93
+"Carbonita", 97.97
+"Serro", 97.42
+"Mutum", 99.22
+"Verdelândia", 99.03
+"Salto da Divisa", 98.69
+"Passa Tempo", 98.75
+"Barão de Cocais", 98.57
+"Estrela Dalva", 100
+"Itamogi", 99.63
+"Ibirité", 98.11
+"Pedra Dourada", 97.77
+"Pintópolis", 99.1
+"Comercinho", 99.5
+"Lajinha", 98.67
+"Turmalina", 100
+"Santa Rita do Itueto", 99.15
+"Guapé", 98.68
+"Cachoeira Dourada", 98.54
+"Veredinha", 100
+"Dores do Turvo", 100
+"Almenara", 98.34
+"Nova Resende", 94.82
+"Ferros", 99
+"Vargem Bonita", 100
+"Janaúba", 99.53
+"Capela Nova", 100
+"Paineiras", 100
+"São Sebastião do Rio Verde", 100
+"Rio Casca", 98.17
+"Carmo da Mata", 97.21
+"Joaquim Felício", 97.87
+"Serra dos Aimorés", 99.19
+"Augusto de Lima", 100
+"Buritizeiro", 98.39
+"Patrocínio do Muriaé", 99.4
+"Congonhal", 99.4
+"São Domingos do Prata", 99.67
+"Cabeceira Grande", 100
+"Bonfim", 99.39
+"Piranguinho", 98.3
+"Lavras", 99.4
+"Virgolândia", 100
+"Vargem Grande do Rio Pardo", 100
+"São Félix de Minas", 98.99
+"Minas Novas", 100
+"Martins Soares", 97.8
+"Iraí de Minas", 96.54
+"Divino", 97.15
+"Martinho Campos", 99.39
+"Morro da Garça", 98.73
+"Iguatama", 98.49
+"Itapagipe", 96.71
+"Moeda", 100
+"Araguari", 97.29
+"Camanducaia", 98.49
+"Recreio", 98.9
+"Fervedouro", 99.8
+"Barroso", 96.93
+"Governador Valadares", 98.43
+"Cataguases", 99.05
+"Pequeri", 100
+"Jacinto", 99.04
+"Mata Verde", 99.32
+"Manhumirim", 99.64
+"Sabará", 99.16
+"Cláudio", 99.6
+"Coronel Xavier Chaves", 100
+"Conselheiro Pena", 99.67
+"Cristália", 99.6
+"Veríssimo", 95.01
+"Reduto", 98.82
+"Santo Hipólito", 100
+"Canápolis", 98.61
+"Sapucaí-Mirim", 100
+"Piracema", 99.43
+"Extrema", 99.59
+"Rio Novo", 98.3
+"Itacarambi", 98.21
+"Alvarenga", 100
+"Dona Euzébia", 100
+"Careaçu", 99.77
+"São Pedro do Suaçuí", 99.29
+"Sete Lagoas", 99.16
+"Santa Bárbara", 98.3
+"Passa Vinte", 99.13
+"Fortuna de Minas", 100
+"Araxá", 99.62
+"Catas Altas", 98.88
+"Lambari", 99.49
+"São Gonçalo do Rio Abaixo", 99.58
+"Teixeiras", 99.61
+"Casa Grande", 99.38
+"Guaraciaba", 100
+"Pocrane", 100
+"Santana de Pirapama", 98.04
+"Mato Verde", 99.56
+"Diamantina", 99.13
+"Doresópolis", 100
+"Vermelho Novo", 99.11
+"São Lourenço", 98.79
+"Quartel Geral", 100
+"São João da Ponte", 98.96
+"Açucena", 98.92
+"Poté", 99.55
+"Guaraciama", 100
+"Santa Bárbara do Monte Verde", 99.65
+"Muzambinho", 100
+"Capelinha", 99.88
+"Estrela do Indaiá", 100
+"Ibiá", 99.08
+"Santa Bárbara do Leste", 100
+"Conceição da Aparecida", 98.24
+"Pains", 100
+"Turvolândia", 100
+"Bom Jesus do Amparo", 98.81
+"Santa Rita do Sapucaí", 99.32
+"Belo Vale", 98.9
+"Jordânia", 100
+"Cabo Verde", 98.45
+"São Francisco", 98.94
+"São João das Missões", 98.13
+"Bonfinópolis de Minas", 100
+"Pirapetinga", 98.6
+"Minduri", 100
+"Itabira", 98.64
+"Campestre", 98.45
+"Alpercata", 100
+"Presidente Kubitschek", 100
+"Nova Serrana", 99.27
+"Divino das Laranjeiras", 98.98
+"Materlândia", 99.26
+"Pompéu", 97.56
+"São Gonçalo do Sapucaí", 98.26
+"Ijaci", 100
+"Pai Pedro", 99.85
+"Januária", 98.64
+"Arantina", 99.21
+"Paracatu", 98.52
+"José Raydan", 99.15
+"Bonito de Minas", 98.97
+"Ladainha", 97.8
+"José Gonçalves de Minas", 99.34
+"Grão Mogol", 99.02
+"Carmo de Minas", 99.18
+"Serra do Salitre", 98.91
+"Baependi", 100
+"Paula Cândido", 99.48
+"Coimbra", 98.45
+"Leandro Ferreira", 100
+"Ipatinga", 98.26
+"Josenópolis", 99.3
+"Virgem da Lapa", 99.22
+"Morro do Pilar", 98.19
+"Cana Verde", 95.61
+"Sardoá", 97.96
+"Umburatiba", 100
+"Cajuri", 100
+"Itamarati de Minas", 100
+"Alvinópolis", 97.97
+"Volta Grande", 99.39
+"Catas Altas da Noruega", 98.89
+"Leme do Prado", 100
+"Nepomuceno", 96.84
+"Pratápolis", 100
+"São João Nepomuceno", 98.35
+"Tocantins", 99.07
+"Pequi", 100
+"Iturama", 97.7
+"Santa Juliana", 97.82
+"Sobrália", 100
+"Francisco Badaró", 99.09
+"Catuji", 99.28
+"Tocos do Moji", 100
+"Seritinga", 100
+"Mantena", 98.58
+"Córrego Danta", 100
+"São José da Barra", 100
+"Diogo de Vasconcelos", 100
+"Montes Claros", 99.04
+"Ninheira", 100
+"Consolação", 100
+"Córrego Novo", 100
+"Águas Vermelhas", 99.81
+"Itanhandu", 99.53
+"São José da Lapa", 99.21
+"Campos Altos", 99.23
+"São Joaquim de Bicas", 98.48
+"Entre Rios de Minas", 97.47
+"Fama", 100
+"Rio do Prado", 99.32
+"São Tomás de Aquino", 93.51
+"Oliveira Fortes", 99.38
+"Catuti", 99.33
+"Fronteira", 98.76
+"Jequitibá", 98.28
