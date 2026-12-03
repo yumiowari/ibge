@@ -351,7 +351,7 @@ def render_zoomed_svg(
             const rx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
             const ry = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
 
-            const factor = e.deltaY < 0 ? 0.85 : 1 / 0.85;
+            const factor = e.deltaY > 0 ? 0.85 : 1 / 0.85;
             const currentScale = baseVw / vw;
             const nextScale = Math.min(maxScale, Math.max(minScale, currentScale * factor));
             const actualFactor = currentScale / nextScale;
@@ -365,7 +365,7 @@ def render_zoomed_svg(
             vy = focusY - ry * vh;
 
             applyViewBox();
-          }}, {{ passive: false }});
+            }}, {{ passive: false }});
 
           let dragging = false;
           let lastX = 0;
