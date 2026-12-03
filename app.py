@@ -6,6 +6,8 @@ import streamlit as st
 
 import economy as eco
 from economy import PANORAMA_CSV, PIB_CSV
+import graficos_mortalidade as gm
+import graficos_sus as gs
 from population import Population
 
 # ---------------------------------------------------------------------------
@@ -73,6 +75,20 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     return eco.update_local_cache()
 
 
+@st.cache_data(show_spinner="Carregando dados de saúde...")
+def load_health_data() -> tuple[pd.DataFrame, pd.DataFrame]:
+    def _prepare(loader) -> pd.DataFrame:
+        try:
+            df = loader().copy()
+        except FileNotFoundError:
+            return pd.DataFrame(columns=["Cidade", "Ano", "city_key", "ano_int"])
+        df["city_key"] = df["Cidade"].astype(str).str.strip().str.lower()
+        df["ano_int"] = pd.to_numeric(df["Ano"], errors="coerce")
+        return df.dropna(subset=["ano_int"]).assign(ano_int=lambda d: d["ano_int"].astype(int))
+
+    return _prepare(gm.carregar_dados_mortalidade), _prepare(gs.carregar_dados_sus)
+
+
 @st.cache_resource(show_spinner="Carregando dados populacionais...")
 def get_population_service() -> Population:
     return Population()
@@ -97,8 +113,101 @@ def get_pib_chart_png(
         period_years=period_years,
         include_mg_median=include_mg_median,
         include_region_median=include_region_median,
-        output_base_path=None, # não grava arquivo em disco
+        output_base_path=None,  # não grava arquivo em disco
     )
+
+
+@st.cache_data(show_spinner="Gerando gráfico de saúde...")
+def get_health_chart_png(chart_kind: str, municipality: str) -> bytes | None:
+    try:
+        if chart_kind == "mortalidade":
+            fig = gm.infant_mortality_per_city(municipality)
+        else:
+            fig = gs.sus_establishments_per_city(municipality)
+    except (FileNotFoundError, ValueError):
+        return None
+
+    buf = BytesIO()
+    fig.savefig(buf, format="png", bbox_inches="tight", dpi=150)
+    plt.close(fig)
+    return buf.getvalue()
+
+
+def get_health_indicator_snapshot(
+    df_metric: pd.DataFrame,
+    value_col: str,
+    municipality: str,
+    year: int,
+    region_map: dict[str, str],
+    region_name: str,
+    ascending: bool = False,
+) -> dict:
+    empty = {
+        "value": None,
+        "year": None,
+        "rank_mg": None,
+        "total_mg": 0,
+        "rank_region": None,
+        "total_region": 0,
+    }
+    if df_metric.empty or value_col not in df_metric.columns:
+        return empty
+
+    city_key = municipality.strip().lower()
+    city_df = df_metric[
+        (df_metric["city_key"] == city_key) & (df_metric["ano_int"] <= year)
+    ]
+    if city_df.empty:
+        return empty
+
+    latest_row = city_df.sort_values("ano_int").iloc[-1]
+    ref_year = int(latest_row["ano_int"])
+    val = float(latest_row[value_col])
+
+    # Filtra o mesmo ano de referência apenas para municípios de MG presentes no panorama
+    year_df = (
+        df_metric[
+            (df_metric["ano_int"] == ref_year)
+            & (df_metric["city_key"].isin(region_map))
+        ]
+        .drop_duplicates(subset=["city_key"], keep="last")
+        .copy()
+    )
+
+    if year_df.empty:
+        return {
+            "value": val,
+            "year": ref_year,
+            "rank_mg": None,
+            "total_mg": 0,
+            "rank_region": None,
+            "total_region": 0,
+        }
+
+    year_df["rank_mg"] = year_df[value_col].rank(ascending=ascending, method="min")
+    mg_match = year_df.loc[year_df["city_key"] == city_key, "rank_mg"]
+    rank_mg = int(mg_match.iloc[0]) if not mg_match.empty else None
+    total_mg_valid = int(year_df["city_key"].nunique())
+
+    year_df["immediate_region"] = year_df["city_key"].map(region_map)
+    reg_df = year_df[year_df["immediate_region"] == region_name].copy()
+    if not reg_df.empty:
+        reg_df["rank_region"] = reg_df[value_col].rank(ascending=ascending, method="min")
+        reg_match = reg_df.loc[reg_df["city_key"] == city_key, "rank_region"]
+        rank_region = int(reg_match.iloc[0]) if not reg_match.empty else None
+        total_region_valid = int(reg_df["city_key"].nunique())
+    else:
+        rank_region = None
+        total_region_valid = 0
+
+    return {
+        "value": val,
+        "year": ref_year,
+        "rank_mg": rank_mg,
+        "total_mg": total_mg_valid,
+        "rank_region": rank_region,
+        "total_region": total_region_valid,
+    }
 
 
 def render_indicator_card(
@@ -137,8 +246,12 @@ with st.sidebar:
             eco.update_local_cache()
             pop.update_local_cache()
         load_data.clear()
+        load_health_data.clear()
         get_pib_chart_png.clear()
+        get_health_chart_png.clear()
         get_population_service.clear()
+        gm.carregar_dados_mortalidade.cache_clear()
+        gs.carregar_dados_sus.cache_clear()
         st.success("Dados atualizados!")
         st.rerun()
 
@@ -146,6 +259,7 @@ with st.sidebar:
 # Cabeçalho e seletor pesquisável de municípios e anos
 # ---------------------------------------------------------------------------
 df_panorama, df_pib = load_data()
+df_mortalidade, df_sus = load_health_data()
 
 st.header("Panorama Municipal")
 st.subheader("Um Recorte de Minas Gerais")
@@ -168,7 +282,7 @@ with col_year:
     year = st.selectbox(
         label="Ano de Referência",
         options=list(range(2026, 1969, -1)),
-        index=0, # 2026
+        index=0,  # 2026
     )
 
 # Extrai metadados do município selecionado e contagens para o ranking
@@ -179,6 +293,15 @@ total_mg = df_panorama["cod_ibge_6"].nunique()
 total_region = df_panorama.loc[
     df_panorama["immediate_region"] == region_name, "cod_ibge_6"
 ].nunique()
+
+# Mapa município (normalizado) -> Região Geográfica Imediata para rankings auxiliares
+region_map = (
+    df_panorama.dropna(subset=["municipality"])
+    .drop_duplicates(subset=["municipality"])
+    .assign(city_key=lambda d: d["municipality"].astype(str).str.strip().str.lower())
+    .set_index("city_key")["immediate_region"]
+    .to_dict()
+)
 
 st.markdown(
     f"### {selected_city} \n\n"
@@ -215,6 +338,11 @@ populacao_header = (
 )
 
 with st.expander(populacao_header, expanded=False, icon=":material/groups:"):
+    st.caption(
+        f"Exibindo os dados oficiais mais recentes disponíveis até **{year}**. \n\n"
+        "O ano de referência de cada indicador aparece entre parênteses."
+    )
+    
     col1, col2 = st.columns(2)
 
     with col1:
@@ -268,6 +396,7 @@ with st.expander(populacao_header, expanded=False, icon=":material/groups:"):
             label="Selecione o Gráfico",
             options=["População", "Densidade Demográfica", "Pirâmide Etária"],
             index=0,
+            key="pop_plot_type",
         )
 
     num_years = 10
@@ -326,7 +455,7 @@ eco_data = eco.get_municipality_economy_snapshot(
     df_panorama,
     municipality=selected_city,
     year=year,
-    exact_year=False, # troque para True se quiser exibir N/D quando não houver pesquisa no ano exato
+    exact_year=False,  # troque para True se quiser exibir N/D quando não houver pesquisa no ano exato
 )
 
 pib_val = eco_data.get("pib_per_capita")
@@ -479,3 +608,108 @@ with st.expander(economia_header, expanded=False, icon=":material/payments:"):
         st.info(
             f"Série histórica do PIB per capita indisponível para {selected_city} até {year}."
         )
+
+# ---------------------------------------------------------------------------
+# Saúde
+# ---------------------------------------------------------------------------
+mort_snap = get_health_indicator_snapshot(
+    df_mortalidade,
+    value_col="Taxa",
+    municipality=selected_city,
+    year=year,
+    region_map=region_map,
+    region_name=region_name,
+    ascending=False,  # padrão IBGE Cidades (1º = maior taxa); mude para True para 1º = menor taxa
+)
+
+sus_snap = get_health_indicator_snapshot(
+    df_sus,
+    value_col="Quantidade",
+    municipality=selected_city,
+    year=year,
+    region_map=region_map,
+    region_name=region_name,
+    ascending=False,
+)
+
+mort_val = mort_snap["value"]
+mort_year = mort_snap["year"]
+mort_rank_mg = mort_snap["rank_mg"]
+mort_rank_reg = mort_snap["rank_region"]
+
+saude_header = (
+    f"**Saúde** — Mortalidade infantil ({fmt_year(mort_year)}): "
+    f"**{fmt_decimal(mort_val, 2, '‰')}** — "
+    f"{int(mort_rank_mg)}º em MG — {int(mort_rank_reg)}º na região"
+    if pd.notna(mort_rank_mg) and pd.notna(mort_rank_reg)
+    else f"**Saúde** — Mortalidade infantil ({fmt_year(mort_year)}): **{fmt_decimal(mort_val, 2, '‰')}**"
+)
+
+with st.expander(saude_header, expanded=False, icon=":material/health_and_safety:"):
+    st.caption(
+        f"Exibindo os dados oficiais mais recentes disponíveis até **{year}**. \n\n"
+        "O ano de referência de cada indicador aparece entre parênteses."
+    )
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        render_indicator_card(
+            title="Taxa de mortalidade infantil",
+            formatted_value=fmt_decimal(mort_val, 2, "‰"),
+            year_val=mort_year,
+            rank_mg=mort_rank_mg,
+            total_mg=mort_snap["total_mg"],
+            rank_region=mort_rank_reg,
+            total_region=mort_snap["total_region"],
+            region_name=region_name,
+            help_text=(
+                "Óbitos de menores de 1 ano por mil nascidos vivos (IBGE). "
+                "Ranking ordenado da maior para a menor taxa, conforme padrão do IBGE Cidades."
+            ),
+        )
+
+    with col2:
+        render_indicator_card(
+            title="Estabelecimentos de Saúde do SUS",
+            formatted_value=fmt_int(sus_snap["value"]),
+            year_val=sus_snap["year"],
+            rank_mg=sus_snap["rank_mg"],
+            total_mg=sus_snap["total_mg"],
+            rank_region=sus_snap["rank_region"],
+            total_region=sus_snap["total_region"],
+            region_name=region_name,
+            help_text="Quantidade de estabelecimentos de saúde vinculados ao Sistema Único de Saúde (IBGE).",
+        )
+
+    st.divider()
+
+    health_plot_type = st.selectbox(
+        label="Selecione o Gráfico",
+        options=[
+            "Taxa de Mortalidade Infantil",
+            "Estabelecimentos de Saúde do SUS",
+        ],
+        index=0,
+        key="health_plot_type",
+    )
+
+    if health_plot_type == "Taxa de Mortalidade Infantil":
+        health_png = get_health_chart_png("mortalidade", selected_city)
+        health_file_name = f"mortalidade_infantil_{selected_city}.png"
+    else:
+        health_png = get_health_chart_png("sus", selected_city)
+        health_file_name = f"estabelecimentos_sus_{selected_city}.png"
+
+    if health_png is not None:
+        st.image(health_png, use_container_width=True)
+        st.download_button(
+            label="Baixar Gráfico (PNG)",
+            icon=":material/download:",
+            data=health_png,
+            file_name=health_file_name,
+            mime="image/png",
+            key="download_health_chart",
+        )
+    else:
+        st.info(f"Gráfico de {health_plot_type.lower()} indisponível para {selected_city}.")
