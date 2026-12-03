@@ -6,6 +6,7 @@ import streamlit as st
 
 import economy as eco
 from economy import PANORAMA_CSV, PIB_CSV
+import educacao as edu
 import graficos_mortalidade as gm
 import graficos_sus as gs
 from population import Population
@@ -87,6 +88,18 @@ def load_health_data() -> tuple[pd.DataFrame, pd.DataFrame]:
         return df.dropna(subset=["ano_int"]).assign(ano_int=lambda d: d["ano_int"].astype(int))
 
     return _prepare(gm.carregar_dados_mortalidade), _prepare(gs.carregar_dados_sus)
+
+
+@st.cache_data(show_spinner="Carregando dados de educação...")
+def load_education_data() -> pd.DataFrame:
+    empty_cols = ["municipio", "escolarizacao", "ideb_iniciais", "ideb_finais", "city_key"]
+    try:
+        df = edu.carregar_dados().copy()
+    except (OSError, ValueError, pd.errors.ParserError):
+        return pd.DataFrame(columns=empty_cols)
+
+    df["city_key"] = df["municipio"].astype(str).str.strip().str.lower()
+    return df
 
 
 @st.cache_resource(show_spinner="Carregando dados populacionais...")
@@ -210,10 +223,65 @@ def get_health_indicator_snapshot(
     }
 
 
+def get_education_indicator_snapshot(
+    df_edu: pd.DataFrame,
+    value_col: str,
+    municipality: str,
+    region_map: dict[str, str],
+    region_name: str,
+    ascending: bool = False,
+) -> dict:
+    empty = {
+        "value": None,
+        "rank_mg": None,
+        "total_mg": 0,
+        "rank_region": None,
+        "total_region": 0,
+    }
+    if df_edu.empty or value_col not in df_edu.columns:
+        return empty
+
+    city_key = municipality.strip().lower()
+    valid_df = (
+        df_edu[df_edu["city_key"].isin(region_map)]
+        .dropna(subset=[value_col])
+        .drop_duplicates(subset=["city_key"], keep="last")
+        .copy()
+    )
+    city_match = valid_df.loc[valid_df["city_key"] == city_key]
+    if city_match.empty:
+        return empty
+
+    val = float(city_match[value_col].iloc[0])
+
+    valid_df["rank_mg"] = valid_df[value_col].rank(ascending=ascending, method="min")
+    rank_mg = int(valid_df.loc[valid_df["city_key"] == city_key, "rank_mg"].iloc[0])
+    total_mg_valid = int(valid_df["city_key"].nunique())
+
+    valid_df["immediate_region"] = valid_df["city_key"].map(region_map)
+    reg_df = valid_df[valid_df["immediate_region"] == region_name].copy()
+    if not reg_df.empty:
+        reg_df["rank_region"] = reg_df[value_col].rank(ascending=ascending, method="min")
+        reg_match = reg_df.loc[reg_df["city_key"] == city_key, "rank_region"]
+        rank_region = int(reg_match.iloc[0]) if not reg_match.empty else None
+        total_region_valid = int(reg_df["city_key"].nunique())
+    else:
+        rank_region = None
+        total_region_valid = 0
+
+    return {
+        "value": val,
+        "rank_mg": rank_mg,
+        "total_mg": total_mg_valid,
+        "rank_region": rank_region,
+        "total_region": total_region_valid,
+    }
+
+
 def render_indicator_card(
     title: str,
     formatted_value: str,
-    year_val,
+    year_val=None,
     rank_mg=None,
     total_mg: int = 0,
     rank_region=None,
@@ -221,10 +289,12 @@ def render_indicator_card(
     region_name: str = "",
     help_text: str | None = None,
     show_rank: bool = True,
+    show_year: bool = True,
 ) -> None:
+    label = f"{title} ({fmt_year(year_val)})" if show_year else title
     with st.container(border=True):
         st.metric(
-            label=f"{title} ({fmt_year(year_val)})",
+            label=label,
             value=formatted_value,
             help=help_text,
         )
@@ -247,6 +317,7 @@ with st.sidebar:
             pop.update_local_cache()
         load_data.clear()
         load_health_data.clear()
+        load_education_data.clear()
         get_pib_chart_png.clear()
         get_health_chart_png.clear()
         get_population_service.clear()
@@ -260,6 +331,7 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 df_panorama, df_pib = load_data()
 df_mortalidade, df_sus = load_health_data()
+df_edu = load_education_data()
 
 st.header("Panorama Municipal")
 st.subheader("Um Recorte de Minas Gerais")
@@ -338,11 +410,6 @@ populacao_header = (
 )
 
 with st.expander(populacao_header, expanded=False, icon=":material/groups:"):
-    st.caption(
-        f"Exibindo os dados oficiais mais recentes disponíveis até **{year}**. \n\n"
-        "O ano de referência de cada indicador aparece entre parênteses."
-    )
-    
     col1, col2 = st.columns(2)
 
     with col1:
@@ -713,3 +780,197 @@ with st.expander(saude_header, expanded=False, icon=":material/health_and_safety
         )
     else:
         st.info(f"Gráfico de {health_plot_type.lower()} indisponível para {selected_city}.")
+
+# ---------------------------------------------------------------------------
+# Educação
+# ---------------------------------------------------------------------------
+esc_snap = get_education_indicator_snapshot(
+    df_edu,
+    value_col="escolarizacao",
+    municipality=selected_city,
+    region_map=region_map,
+    region_name=region_name,
+    ascending=False,
+)
+
+ideb_ini_snap = get_education_indicator_snapshot(
+    df_edu,
+    value_col="ideb_iniciais",
+    municipality=selected_city,
+    region_map=region_map,
+    region_name=region_name,
+    ascending=False,
+)
+
+ideb_fin_snap = get_education_indicator_snapshot(
+    df_edu,
+    value_col="ideb_finais",
+    municipality=selected_city,
+    region_map=region_map,
+    region_name=region_name,
+    ascending=False,
+)
+
+esc_val = esc_snap["value"]
+esc_rank_mg = esc_snap["rank_mg"]
+esc_rank_reg = esc_snap["rank_region"]
+
+educacao_header = (
+    f"**Educação** — Escolarização (6 a 14 anos): "
+    f"**{fmt_decimal(esc_val, 2, '%')}** — "
+    f"{int(esc_rank_mg)}º em MG — {int(esc_rank_reg)}º na região"
+    if pd.notna(esc_rank_mg) and pd.notna(esc_rank_reg)
+    else f"**Educação** — Escolarização (6 a 14 anos): **{fmt_decimal(esc_val, 2, '%')}**"
+)
+
+with st.expander(educacao_header, expanded=False, icon=":material/school:"):
+    st.caption(
+        "Fonte: IBGE Cidades. Os arquivos CSV de educação não informam o ano de referência, "
+        "portanto estes indicadores não variam conforme o ano selecionado acima."
+    )
+
+    render_indicator_card(
+        title="Taxa de escolarização de 6 a 14 anos",
+        formatted_value=fmt_decimal(esc_val, 2, "%"),
+        rank_mg=esc_rank_mg,
+        total_mg=esc_snap["total_mg"],
+        rank_region=esc_rank_reg,
+        total_region=esc_snap["total_region"],
+        region_name=region_name,
+        help_text="Percentual da população de 6 a 14 anos que frequenta a escola (IBGE).",
+        show_year=False,
+    )
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        render_indicator_card(
+            title="IDEB — Anos iniciais",
+            formatted_value=fmt_decimal(ideb_ini_snap["value"], 1),
+            rank_mg=ideb_ini_snap["rank_mg"],
+            total_mg=ideb_ini_snap["total_mg"],
+            rank_region=ideb_ini_snap["rank_region"],
+            total_region=ideb_ini_snap["total_region"],
+            region_name=region_name,
+            help_text="Índice de Desenvolvimento da Educação Básica — anos iniciais do ensino fundamental (rede pública).",
+            show_year=False,
+        )
+
+    with col2:
+        render_indicator_card(
+            title="IDEB — Anos finais",
+            formatted_value=fmt_decimal(ideb_fin_snap["value"], 1),
+            rank_mg=ideb_fin_snap["rank_mg"],
+            total_mg=ideb_fin_snap["total_mg"],
+            rank_region=ideb_fin_snap["rank_region"],
+            total_region=ideb_fin_snap["total_region"],
+            region_name=region_name,
+            help_text="Índice de Desenvolvimento da Educação Básica — anos finais do ensino fundamental (rede pública).",
+            show_year=False,
+        )
+
+    st.divider()
+
+    if df_edu.empty:
+        st.info(
+            "Dados de educação indisponíveis. Verifique se `anos_esc.csv`, "
+            "`IDEB_INICIAIS.csv` e `IDEB_FINAIS.csv` estão na pasta de `educacao.py`."
+        )
+    else:
+        edu_plot_type = st.selectbox(
+            label="Selecione o Gráfico",
+            options=[
+                "Comparação do IDEB",
+                "Ranking de Escolarização",
+                "Relação entre os IDEBs",
+            ],
+            index=0,
+            key="edu_plot_type",
+        )
+
+        if edu_plot_type == "Comparação do IDEB":
+            edu_cities = df_edu["municipio"].dropna().tolist()
+            city_key = selected_city.strip().lower()
+            matched_city = df_edu.loc[df_edu["city_key"] == city_key, "municipio"]
+
+            default_cities: list[str] = []
+            if not matched_city.empty:
+                default_cities.append(matched_city.iloc[0])
+            for ref_city in ["Belo Horizonte", "Pouso Alegre", "Itajubá"]:
+                if ref_city in edu_cities and ref_city not in default_cities and len(default_cities) < 3:
+                    default_cities.append(ref_city)
+
+            municipios_escolhidos = st.multiselect(
+                label="Municípios para comparar",
+                options=edu_cities,
+                default=default_cities,
+                key=f"edu_ideb_cities_{selected_city}",
+            )
+
+            if not municipios_escolhidos:
+                st.info("Selecione pelo menos um município para comparar.")
+            else:
+                sub_ideb = df_edu.loc[df_edu["municipio"].isin(municipios_escolhidos)]
+                if sub_ideb[["ideb_iniciais", "ideb_finais"]].notna().any().any():
+                    fig_edu = edu.grafico_comparacao_ideb(df_edu, municipios_escolhidos)
+                    st.plotly_chart(fig_edu, use_container_width=True)
+                else:
+                    st.info("Dados de IDEB indisponíveis para os municípios selecionados.")
+
+        elif edu_plot_type == "Ranking de Escolarização":
+            max_valid = int(df_edu["escolarizacao"].notna().sum())
+            if max_valid == 0:
+                st.info("Dados de escolarização indisponíveis.")
+            else:
+                col_qty, col_order = st.columns([2, 1])
+                with col_qty:
+                    if max_valid > 1:
+                        quantidade = st.slider(
+                            label="Quantidade de municípios",
+                            min_value=1,
+                            max_value=max_valid,
+                            value=min(20, max_valid),
+                            key="edu_rank_qty",
+                        )
+                    else:
+                        quantidade = 1
+                with col_order:
+                    maiores = (
+                        st.radio(
+                            label="Exibir",
+                            options=["Maiores taxas", "Menores taxas"],
+                            key="edu_rank_order",
+                        )
+                        == "Maiores taxas"
+                    )
+
+                fig_edu = edu.grafico_ranking_escolarizacao(df_edu, quantidade, maiores)
+                st.plotly_chart(fig_edu, use_container_width=True)
+                st.caption("Municípios empatados podem ficar fora do limite selecionado.")
+
+        else:
+            base_disp = df_edu.dropna(subset=["ideb_iniciais", "ideb_finais"])
+            if base_disp.empty:
+                st.info("Dados insuficientes para gerar a dispersão dos IDEBs.")
+            else:
+                fig_edu = edu.grafico_dispersao_ideb(df_edu)
+
+                # Destaca o município selecionado sobre os demais pontos de MG
+                city_disp = base_disp.loc[base_disp["city_key"] == selected_city.strip().lower()]
+                if not city_disp.empty:
+                    fig_edu.add_scatter(
+                        x=city_disp["ideb_iniciais"],
+                        y=city_disp["ideb_finais"],
+                        mode="markers",
+                        name=selected_city,
+                        text=city_disp["municipio"],
+                        hovertemplate=(
+                            "<b>%{text}</b><br>"
+                            "IDEB — anos iniciais: %{x:.1f}<br>"
+                            "IDEB — anos finais: %{y:.1f}<extra></extra>"
+                        ),
+                        marker={"size": 12, "color": "#EF4444", "line": {"width": 2, "color": "white"}},
+                    )
+
+                st.plotly_chart(fig_edu, use_container_width=True)
+                st.caption("Cada ponto é um município; os indicadores não acompanham uma mesma turma.")
