@@ -600,21 +600,21 @@ class Population:
 
 # Testing the methods
 
-# population = Population()
+population = Population()
 
-# print("Municípios começando com Ita:", end=" ")
-# print(population.get_municipalities(prefix="Ita"))
-# print("População Itajubá (2022): " + str(population.get_population(municipality="Itajubá", year=2022)))
-# print("Rank Estadual (2022): " + str(population.get_state_rank_population(municipality="Itajubá", year=2022)))
-# print("Rank Regional (2022): " + str(population.get_local_rank_population(municipality="Itajubá", year=2022)))
-# print("Densidade Itajubá (2022): " + str(population.get_density(municipality="Itajubá", year=2022)))
-# print("Rank Estadual (2022): " + str(population.get_state_rank_density(municipality="Itajubá", year=2022)))
-# print("Rank Regional (2022): " + str(population.get_local_rank_density(municipality="Itajubá", year=2022)))
-# print("População Indigena (2022): " + str(population.get_indigenous(municipality="Itajubá", year=2022)))
-# print("População Quilombola (2022):" + str(population.get_quilombola(municipality="Itajubá", year=2022)))
+print("Municípios começando com Ita:", end=" ")
+print(population.get_municipalities(prefix="Ita"))
+print("População Itajubá (2022): " + str(population.get_population(municipality="Itajubá", year=2022)))
+print("Rank Estadual (2022): " + str(population.get_state_rank_population(municipality="Itajubá", year=2022)))
+print("Rank Regional (2022): " + str(population.get_local_rank_population(municipality="Itajubá", year=2022)))
+print("Densidade Itajubá (2022): " + str(population.get_density(municipality="Itajubá", year=2022)))
+print("Rank Estadual (2022): " + str(population.get_state_rank_density(municipality="Itajubá", year=2022)))
+print("Rank Regional (2022): " + str(population.get_local_rank_density(municipality="Itajubá", year=2022)))
+print("População Indigena (2022): " + str(population.get_indigenous(municipality="Itajubá", year=2022)))
+print("População Quilombola (2022):" + str(population.get_quilombola(municipality="Itajubá", year=2022)))
 
-# fig1 = population.line_plot(variable="population", municipality="Itajubá", initial_year=2002, final_year=2022)
-# fig2 = population.line_plot(variable="density", municipality="Itajubá", initial_year=2002, final_year=2022)
-# fig3 = population.age_pyramid(municipality="Itajubá", year=2022)
+fig1 = population.line_plot(variable="population", municipality="Itajubá", initial_year=2002, final_year=2022)
+fig2 = population.line_plot(variable="density", municipality="Itajubá", initial_year=2002, final_year=2022)
+fig3 = population.age_pyramid(municipality="Itajubá", year=2022)
 
-# plt.show()
+plt.show()

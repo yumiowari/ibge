@@ -1,7 +1,10 @@
 from pathlib import Path
 import pandas as pd
 import streamlit as st
+from io import BytesIO
+import matplotlib.pyplot as plt
 
+from population import Population
 from economy import (
     PANORAMA_CSV,
     PIB_CSV,
@@ -60,6 +63,7 @@ def fmt_rank(rank_mg, total_mg: int, rank_region, total_region: int, region_name
 # ---------------------------------------------------------------------------
 # Carga de dados e cache
 # ---------------------------------------------------------------------------
+
 @st.cache_data(show_spinner="Carregando dados municipais...")
 def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     panorama_path = Path(PANORAMA_CSV)
@@ -72,8 +76,14 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
 
     return update_local_cache()
 
+@st.cache_resource(show_spinner="Carregando dados populacionais...")
+def get_population_service() -> Population:
+    return Population()
 
-@st.cache_data(show_spinner=False)
+
+pop = get_population_service()
+
+@st.cache_data(show_spinner="Carregando dados economicos...")
 def get_pib_chart_png(
     _df_pib: pd.DataFrame,
     municipality: str,
@@ -93,12 +103,13 @@ def render_indicator_card(
     title: str,
     formatted_value: str,
     year_val,
-    rank_mg,
-    total_mg: int,
-    rank_region,
-    total_region: int,
-    region_name: str,
+    rank_mg=None,
+    total_mg: int = 0,
+    rank_region=None,
+    total_region: int = 0,
+    region_name: str = "",
     help_text: str | None = None,
+    show_rank: bool = True,
 ) -> None:
     with st.container(border=True):
         st.metric(
@@ -106,8 +117,8 @@ def render_indicator_card(
             value=formatted_value,
             help=help_text,
         )
-        st.caption(fmt_rank(rank_mg, total_mg, rank_region, total_region, region_name))
-
+        if show_rank:
+            st.caption(fmt_rank(rank_mg, total_mg, rank_region, total_region, region_name))
 
 # ---------------------------------------------------------------------------
 # Barra lateral (opções do gráfico e atualização da API)
@@ -123,12 +134,12 @@ with st.sidebar:
             update_local_cache()
         load_data.clear()
         get_pib_chart_png.clear()
+        get_population_service.clear()
         st.success("Dados atualizados!")
         st.rerun()
 
-
 # ---------------------------------------------------------------------------
-# Cabeçalho e seletor pesquisável de municípios
+# Cabeçalho e seletor pesquisável de municípios e anos
 # ---------------------------------------------------------------------------
 df_panorama, df_pib = load_data()
 
@@ -138,12 +149,22 @@ st.caption("Dados oficiais via API de Pesquisas e Localidades do IBGE")
 municipalities = sorted(df_panorama["municipality"].dropna().unique().tolist())
 default_index = municipalities.index("Itajubá") if "Itajubá" in municipalities else 0
 
-selected_city = st.selectbox(
-    label="Buscar município",
-    options=municipalities,
-    index=default_index,
-    placeholder="Digite o nome da cidade...",
-)
+col_city, col_year = st.columns([3, 1])
+
+with col_city:
+    selected_city = st.selectbox(
+        label="Buscar município",
+        options=municipalities,
+        index=default_index,
+        placeholder="Digite o nome da cidade...",
+    )
+
+with col_year:
+    year = st.selectbox(
+        label="Ano",
+        options=list(range(2026, 1969, -1)),
+        index=0,  # 2026
+    )
 
 # Extrai a linha do município selecionado e contagens para o ranking
 row = df_panorama.loc[df_panorama["municipality"] == selected_city].iloc[0]
@@ -162,6 +183,131 @@ st.markdown(
 
 st.divider()
 
+# ---------------------------------------------------------------------------
+# Aba expansível: População
+# ---------------------------------------------------------------------------
+pop_val = pop.get_population(selected_city, year)
+pop_rank_mg = pop.get_state_rank_population(selected_city, year)
+pop_rank_reg = pop.get_local_rank_population(selected_city, year)
+
+density_val = pop.get_density(selected_city, year)
+density_rank_mg = pop.get_state_rank_density(selected_city, year)
+density_rank_reg = pop.get_local_rank_density(selected_city, year)
+
+indigenous_val = pop.get_indigenous(selected_city, 2022)
+quilombola_val = pop.get_quilombola(selected_city, 2022)
+
+populacao_header = (
+    f"👥 **População** — População total ({fmt_year(year)}): "
+    f"**{fmt_int(pop_val)}**  |  "
+    f"{int(pop_rank_mg)}º em MG · {int(pop_rank_reg)}º na região"
+    if pd.notna(pop_rank_mg) and pd.notna(pop_rank_reg)
+    else f"👥 **População** — População total ({fmt_year(year)}): **{fmt_int(pop_val)}**"
+)
+
+with st.expander(populacao_header, expanded=False):
+    col1, col2 = st.columns(2)
+
+    with col1:
+        render_indicator_card(
+            title="População total",
+            formatted_value=fmt_int(pop_val),
+            year_val=year,
+            rank_mg=pop_rank_mg,
+            total_mg=total_mg,
+            rank_region=pop_rank_reg,
+            total_region=total_region,
+            region_name=region_name,
+            help_text="População residente total do município no ano selecionado (IBGE).",
+        )
+
+        render_indicator_card(
+            title="População indígena",
+            formatted_value=fmt_int(indigenous_val),
+            year_val=2022,
+            help_text="População autodeclarada indígena residente no município (Censo Demográfico 2022/IBGE).",
+            show_rank=False,
+        )
+
+    with col2:
+        render_indicator_card(
+            title="Densidade demográfica",
+            formatted_value=fmt_decimal(density_val, 2, " hab/km²"),
+            year_val=year,
+            rank_mg=density_rank_mg,
+            total_mg=total_mg,
+            rank_region=density_rank_reg,
+            total_region=total_region,
+            region_name=region_name,
+            help_text="Habitantes por quilômetro quadrado (população dividida pela área territorial).",
+        )
+
+        render_indicator_card(
+            title="População quilombola",
+            formatted_value=fmt_int(quilombola_val),
+            year_val=2022,
+            help_text="População autodeclarada quilombola residente no município (Censo Demográfico 2022/IBGE).",
+            show_rank=False,
+        )
+
+    st.divider()
+
+    col_plot, col_span = st.columns([2, 1])
+
+    with col_plot:
+        plot_type = st.selectbox(
+            label="Selecione o gráfico",
+            options=["População", "Densidade Demográfica", "Pirâmide Etária"],
+            index=0,
+        )
+
+    num_years = 10
+    with col_span:
+        if plot_type != "Pirâmide Etária":
+            span_options = list(range(1, 57))
+            num_years = st.selectbox(
+                label="Período (anos)",
+                options=span_options,
+                index=span_options.index(10),
+                format_func=lambda n: f"{n} ano" if n == 1 else f"{n} anos",
+            )
+
+    if plot_type == "População":
+        fig = pop.line_plot(
+            variable="population",
+            municipality=selected_city,
+            initial_year=year - num_years,
+            final_year=year,
+        )
+        file_name = f"populacao_{selected_city}_{year - num_years}_{year}.png"
+    elif plot_type == "Densidade Demográfica":
+        fig = pop.line_plot(
+            variable="density",
+            municipality=selected_city,
+            initial_year=year - num_years,
+            final_year=year,
+        )
+        file_name = f"densidade_{selected_city}_{year - num_years}_{year}.png"
+    else:
+        fig = pop.age_pyramid(municipality=selected_city)
+        file_name = f"piramide_etaria_{selected_city}.png"
+
+    if fig is not None:
+        buf = BytesIO()
+        fig.savefig(buf, format="png", bbox_inches="tight", dpi=150)
+        plt.close(fig)
+        png_data = buf.getvalue()
+
+        st.image(png_data, use_container_width=True)
+        st.download_button(
+            label="⬇️ Baixar gráfico (PNG)",
+            data=png_data,
+            file_name=file_name,
+            mime="image/png",
+            key="download_pop_chart",
+        )
+    else:
+        st.info(f"Gráfico indisponível para {selected_city}.")
 
 # ---------------------------------------------------------------------------
 # Menu principal com abas expansíveis (accordion)
